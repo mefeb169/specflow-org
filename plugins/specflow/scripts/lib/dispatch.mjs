@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { UserError, handoffRel, inDeployOrder, isContainer, isUi, specDirAbs } from './state.mjs';
 import { checkTasks, parseTasks, uxCheck } from './gates.mjs';
-import { ROLE_AGENT, ROLE_FALLBACK, ROLE_TARGET, TEAM_ROLES, leadOf, releaseCfg, teamCfg, testingCfg } from './team.mjs';
+import { researchLine } from './briefs.mjs';
+import { BRIEF_ROLES, ROLE_AGENT, ROLE_FALLBACK, ROLE_TARGET, TEAM_ROLES, leadOf, releaseCfg, teamCfg, testingCfg } from './team.mjs';
 import { releaseFile } from './release.mjs';
 import { pickModel } from './models.mjs';
 import { writeCard } from './cards.mjs';
@@ -96,6 +97,7 @@ export function dispatch(ctx, f, flags = {}) {
   let requested;
   if (flags.role !== undefined) {
     if (!TEAM_ROLES.includes(flags.role)) throw new UserError(`--role must be one of ${TEAM_ROLES.join(', ')}`);
+    if (BRIEF_ROLES.includes(flags.role)) throw new UserError(`${flags.role} works on briefs, not backlog items. Run: specflow brief add --role ${flags.role} --for ${f.id} "<question>"  then: specflow dispatch B-n`);
     requested = flags.role;
   } else {
     requested = stageRole(ctx, f);
@@ -146,6 +148,7 @@ export function dispatch(ctx, f, flags = {}) {
     lead ? `Lead area: ${lead.name} (repos: ${lead.repos.filter((n) => f.repos.includes(n)).join(', ')})` : '',
     `Handoff: ${handoff}${fs.existsSync(path.resolve(ctx.root, handoff)) ? '' : ' (not written yet)'}`,
     `Spec dir: ${f.spec_dir || '(none)'}${have.length ? ` (${have.join(', ')})` : ''}`,
+    ['product', 'ux', 'architect'].includes(role) ? researchLine(ctx, f) : '',
     ['builder', 'lead', 'verifier'].includes(role) ? testingLine(ctx) : '',
     role === 'reviewer' ? `Review only: read-only review of ${repo || 'the repo'}'s diff against spec.md, plan.md and the repo instructions; the verifier adds the diff range and checklist.` : '',
     role === 'release' ? releaseLine(ctx, f) : '',

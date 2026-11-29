@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const ID_RE = /\bF-\d{1,6}\b/g;
-const DISPATCH_RE = /^specflow dispatch: role (\w+)\. (F-\d{1,6})\b/;
+const DISPATCH_RE = /^specflow dispatch: role (\w+)\. ([FB]-\d{1,6})\b/;
 const CLI_RE = /\b(specflow|sflow)(\.mjs)?\b/;
 export const UNATTRIBUTED = '(unattributed)';
 

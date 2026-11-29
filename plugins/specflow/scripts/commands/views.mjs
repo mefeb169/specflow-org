@@ -1,6 +1,7 @@
 import { currentMilestone, getFeature, inMilestoneScope } from '../lib/state.mjs';
 import { featureDetail, ranking, statusRow, table } from '../lib/render.mjs';
 import { validate } from '../lib/validate.mjs';
+import { briefList } from '../lib/briefs.mjs';
 import { emit } from './io.mjs';
 
 const LEAN_LIMIT = 30;
@@ -35,7 +36,7 @@ export function cmdStatus(args, ctx) {
     rows = rows.filter((r) => r.stage !== 'proposed');
   }
   const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 3)}...` : s);
-  emit(rows, () => (rows.length || hiddenProposed ? [rows.length ? table(rows.map((r) => ({ ...r, title: cut(r.title, 40), next: cut(r.next, 60), blocked: r.blocked ? 'yes' : '' })), ['id', 'kind', 'title', 'stage', 'priority', 'blocked', 'next']) : '', hiddenProposed ? `... and ${hiddenProposed} proposed items (status --all, or set a milestone)` : ''].filter(Boolean).join('\n') : ctx.backlog.features.length ? 'Nothing active (done, dropped and out-of-milestone items are hidden; --all shows them).' : 'Backlog is empty.'));
+  emit(rows, () => (rows.length || hiddenProposed ? [rows.length ? table(rows.map((r) => ({ ...r, title: cut(r.title, 40), next: cut(r.next, 60), blocked: r.blocked ? 'yes' : '' })), ['id', 'kind', 'title', 'stage', 'priority', 'blocked', 'next']) : '', hiddenProposed ? `... and ${hiddenProposed} proposed items (status --all, or set a milestone)` : ''].filter(Boolean).join('\n') : ctx.backlog.features.length ? 'Nothing active (done, dropped and out-of-milestone items are hidden; --all shows them).' : 'Backlog is empty.') + (briefList(ctx).some((b) => b.status === 'open') ? `\nbriefs: ${briefList(ctx).filter((b) => b.status === 'open').length} open (specflow brief list --open)` : ''));
 }
 
 export function cmdNext(args, ctx) {

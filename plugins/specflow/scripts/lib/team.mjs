@@ -2,20 +2,23 @@
 // helpers so a 0.5.0 config needs no rewrite on read.
 import { UserError } from './state.mjs';
 
-export const TEAM_ROLES = ['product', 'architect', 'ux', 'lead', 'builder', 'verifier', 'reviewer', 'profiler', 'release'];
+export const TEAM_ROLES = ['product', 'architect', 'ux', 'lead', 'builder', 'verifier', 'reviewer', 'profiler', 'release', 'researcher', 'marketing'];
 // Plugin agent that runs each role (file names under agents/).
 export const ROLE_AGENT = {
   product: 'specflow:product', architect: 'specflow:architect', ux: 'specflow:ux', lead: 'specflow:lead', builder: 'specflow:builder',
   verifier: 'specflow:verifier', reviewer: 'specflow:independent-reviewer', profiler: 'specflow:repo-profiler', release: 'specflow:release-manager',
+  researcher: 'specflow:researcher', marketing: 'specflow:marketing',
 };
 // Who covers a disabled role; anything not listed (or whose cover is also disabled) falls back to the PM.
 export const ROLE_FALLBACK = { ux: 'architect', lead: 'builder' };
 // Question target (QUESTION_TARGETS) that each role answers.
-export const ROLE_TARGET = { product: 'product', architect: 'architect', ux: 'ux', lead: 'build', builder: 'build', verifier: 'verify', reviewer: 'verify', release: 'build' };
+export const ROLE_TARGET = { product: 'product', architect: 'architect', ux: 'ux', lead: 'build', builder: 'build', verifier: 'verify', reviewer: 'verify', release: 'build', researcher: 'research' };
+// Roles that work on briefs (documents), never on backlog items.
+export const BRIEF_ROLES = ['researcher', 'marketing'];
 export const COMMUNICATION = ['short', 'normal', 'detailed'];
 export const WORKFLOWS = ['feature', 'task'];
 export const DELIVERY_MODES = ['commit', 'push-pr', 'push-pr-merge'];
-const DEFAULT_MODEL = { product: 'opus', architect: 'opus', ux: 'opus', lead: 'opus', builder: 'sonnet', verifier: 'sonnet', reviewer: 'opus', profiler: 'haiku', release: 'sonnet' };
+const DEFAULT_MODEL = { product: 'opus', architect: 'opus', ux: 'opus', lead: 'opus', builder: 'sonnet', verifier: 'sonnet', reviewer: 'opus', profiler: 'haiku', release: 'sonnet', researcher: 'opus', marketing: 'sonnet' };
 
 export const modelOk = (m) => typeof m === 'string' && (['opus', 'sonnet', 'haiku', 'inherit', 'fable'].includes(m) || /^claude-\S+$/.test(m));
 export const anyUiRepo = (ctx) => (ctx.config.repos || []).some((r) => r.ui === true);
@@ -29,7 +32,7 @@ export function teamCfg(ctx) {
   const roles = {};
   for (const r of TEAM_ROLES) {
     const given = t.roles?.[r] || {};
-    const enabled = given.enabled !== undefined ? given.enabled : r === 'ux' ? anyUiRepo(ctx) : r === 'lead' ? (t.leads || []).length > 0 : r === 'release' ? !!ctx.config.release?.by_ai : true;
+    const enabled = given.enabled !== undefined ? given.enabled : r === 'ux' ? anyUiRepo(ctx) : r === 'lead' ? (t.leads || []).length > 0 : r === 'release' ? !!ctx.config.release?.by_ai : r === 'marketing' ? false : true;
     roles[r] = { enabled: !!enabled, model: given.model || DEFAULT_MODEL[r] };
   }
   return { roles, leads: (t.leads || []).map((l) => ({ name: l.name, repos: [...l.repos] })), locked: [...(t.locked || [])], communication: t.communication || 'short', workflow: t.workflow || 'feature', model_policy: t.model_policy || 'auto', builder_batch: t.builder_batch ?? BUILDER_BATCH_DEFAULT, task_models: t.task_models ?? true };
@@ -42,6 +45,9 @@ export const releaseCfg = (ctx) => ({ by_ai: false, steps: [], post_release: [],
 /** Approval a step really needs: migrate and restart are always asked, the rest follow the step (default ask). */
 export const stepApproval = (s) => (['migrate', 'restart'].includes(s.kind) ? 'ask' : s.approval || 'ask');
 export const testingCfg = (ctx) => ({ unit_required: true, data_rules: '', ...(ctx.config.testing || {}) });
+/** Output folders of the brief roles, relative to the workspace root. */
+export const BRIEFS_DEFAULTS = { researcher: { dir: 'research' }, marketing: { dir: 'marketing' } };
+export const briefsCfg = (ctx) => ({ researcher: { ...BRIEFS_DEFAULTS.researcher, ...(ctx.config.briefs?.researcher || {}) }, marketing: { ...BRIEFS_DEFAULTS.marketing, ...(ctx.config.briefs?.marketing || {}) } });
 export const toolsCfg = (ctx) => ({ graphify: false, ...(ctx.config.tools || {}) });
 
 /** Writes the effective team config into ctx.config.team (caller saves). */
@@ -58,6 +64,7 @@ export function fillTeamDefaults(ctx) {
   c.release = { by_ai: false, ...(c.release || {}) };
   c.testing = testingCfg(ctx);
   c.tools = toolsCfg(ctx);
+  c.briefs = briefsCfg(ctx);
 }
 
 export const leadOf = (team, repo) => team.leads.find((l) => l.repos.includes(repo)) || null;

@@ -88,7 +88,7 @@ export function cmdQuestion(args, ctx) {
     const named = (r) => ({ ...r, feature: r.feature ? `${r.feature} "${cut(bl.features.find((x) => x.id === r.feature)?.title || '', 40)}"` : '' });
     return emit(rows, () => (rows.length ? table(rows.map(named), ['id', 'status', 'to', 'feature', 'text']) : 'No questions.'));
   }
-  throw new UserError('usage: question add "<text>" [--feature id] [--to user|product|architect|ux|build|verify] | question answer Q-n "<answer>" [--by who] | question list [--open] [--feature id]');
+  throw new UserError('usage: question add "<text>" [--feature id] [--to user|product|architect|ux|build|verify|research] | question answer Q-n "<answer>" [--by who] | question list [--open] [--feature id]');
 }
 
 /** Title from the first "# " heading (fallback: file name); summary from the first plain paragraph. */

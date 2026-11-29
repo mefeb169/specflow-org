@@ -168,6 +168,9 @@ details.sec>summary{cursor:pointer;font-size:15px;margin:26px 0 10px;text-transf
     add(frag, section('Open questions', D.questions.length, D.questions.map(function (q) {
       return h('div', { class: 'card' }, [h('div', { class: 'ttl', text: q.text }), h('div', { class: 'meta', text: q.id + ' to ' + q.to + (q.feature ? '  |  ' + q.feature_title + ' (' + q.feature + ')' : '') })]);
     }), 'No open questions.'));
+    if ((D.briefs || []).length) add(frag, section('Research and content briefs', D.briefs.length, D.briefs.map(function (b) {
+      return h('div', { class: 'card' }, [h('div', { class: 'ttl', text: b.text }), h('div', { class: 'meta', text: b.id + '  |  ' + b.role + '  |  ' + b.status + (b.report ? '  |  ' + b.report : '') + (b.for && b.for.length ? '  |  for ' + b.for.join(', ') : '') })]);
+    })));
     add(frag, section('Recent activity', null, D.activity.slice(0, 25).map(function (a) {
       return h('div', { class: 'row' }, [h('span', { class: 'when', text: ago(a.at) }), h('span', {}, [(a.title || '') + (a.id ? ' (' + a.id + ') ' : ' '), h('span', { class: 'meta', text: a.event + ': ' + a.detail })])]);
     })));

@@ -35,7 +35,7 @@ export const LANES = ['full', 'lite'];
 export const defaultLane = (kind) => (kind === 'feature' || kind === undefined ? 'full' : 'lite');
 export const SLICING_DEFAULTS = { max_tasks: 15, max_migrations: 1 };
 export const LITE_GATES_DEFAULT = ['acceptance', 'release'];
-export const QUESTION_TARGETS = ['user', 'product', 'architect', 'ux', 'build', 'verify'];
+export const QUESTION_TARGETS = ['user', 'product', 'architect', 'ux', 'build', 'verify', 'research'];
 export const LESSON_STATUSES = ['proposed', 'promoted', 'rejected'];
 export const RISKS = ['low', 'med', 'high'];
 
