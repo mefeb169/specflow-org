@@ -90,6 +90,8 @@ export function normalizeBacklog(b) {
 // Config reads go through helpers so a 0.4.0 config needs no rewrite.
 export const slicingCfg = (ctx) => ({ ...SLICING_DEFAULTS, ...(ctx.config.slicing || {}) });
 export const liteGates = (ctx) => ctx.config.lanes?.lite?.gates || LITE_GATES_DEFAULT;
+export const DASHBOARD_DEFAULTS = { enabled: true, refresh_seconds: 30 };
+export const dashboardCfg = (ctx) => ({ ...DASHBOARD_DEFAULTS, ...(ctx.config.dashboard || {}) });
 export const currentMilestone = (ctx) => ctx.config.current_milestone || null;
 
 /** Milestone filter for next/status: items in the current milestone, plus urgent-tagged and bug items. No milestone set = everything. */
@@ -105,10 +107,11 @@ export function load(root) {
     config: readJson(p.config),
     backlog: normalizeBacklog(readJson(p.backlog, { schema_version: 1, next_id: 1, features: [] })),
     memory: { ...emptyMemory(), ...readJson(p.memory, {}) },
-    saveMemory() { writeJson(paths(root).memory, ctx.memory); },
+    dirty: false, // set by any state save; the CLI regenerates the dashboard once at the end of the command
+    saveMemory() { ctx.dirty = true; writeJson(paths(root).memory, ctx.memory); },
     // Paths are resolved at save time: an upgrade may rename the legacy state dir mid-run.
-    saveConfig() { writeJson(paths(root).config, ctx.config); },
-    saveBacklog() { writeJson(paths(root).backlog, ctx.backlog); },
+    saveConfig() { ctx.dirty = true; writeJson(paths(root).config, ctx.config); },
+    saveBacklog() { ctx.dirty = true; writeJson(paths(root).backlog, ctx.backlog); },
   };
   return ctx;
 }

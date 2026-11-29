@@ -129,7 +129,17 @@ sflow brief             # the short summary Claude sees at session start
 sflow focus F-004       # mark what you are working on; sflow interrupt "..." / sflow resume
 sflow checkpoint F-004 --next "run verify"   # rewrite the handoff file
 sflow issue list        # open bugs, debt and chores; sflow question list --open
+sflow dashboard --open  # the progress page (see below)
 ```
+
+### Seeing progress
+
+Specflow keeps a readable progress page for you: every item by title (the id is only a small label), its stage bar, task progress per repo, what is waiting on you (gates and questions, with the exact command), what is blocked, recent activity, and the not-yet-started backlog (collapsed and searchable). It follows your light or dark theme and works on a phone.
+
+- It lives in `.specflow/cache/dashboard/index.html` (already git-ignored). Double-click it, or run `specflow dashboard --open`. No server is needed.
+- Nobody has to run anything to keep it current. Any command that changes state rewrites it, and the Stop hook rewrites it when a builder ticked `tasks.md` (silent; it adds nothing to Claude's context). The open page re-reads its data every 30 seconds.
+- The page is read-only; state changes still go through the CLI.
+- Config: `dashboard.enabled` (default true) and `dashboard.refresh_seconds` (default 30).
 
 ## How the team works
 
@@ -184,6 +194,7 @@ Every command accepts `--json`. `specflow help` prints this list.
 | `team lead add <name> --repos a,b` / `team lead rm <name>` / `team generate` | Leads per area (one repo belongs to at most one lead); `generate` re-derives defaults from the repos and suggests leads with 4+ repos |
 | `dispatch <id> [--role r --repo name --question Q-n]` | The packet the PM uses to spawn a role: agent, model (by task complexity) and why, repos still to do, and a prompt under 1,200 characters. `--role reviewer --repo r` gives the verifier the reviewer's model |
 | `usage [id] [--since date --all --transcripts dir]` | Tokens per item (total, fresh input, output, PM vs team, subagents) from Claude Code transcripts; with an id, per role and model. Read-only |
+| `dashboard [--open] [--out dir]` | Write the readable progress page to `.specflow/cache/dashboard/` (kept current automatically; this forces it and can open it) |
 | `setup questions` / `setup apply --answers <file.json>` / `setup status` | The setup interview as data: questions with defaults from the workspace, validated answers (logged as decisions), what is answered |
 | `repo set <name> [--test c --build c --lint c --purpose s --stack a,b --ui true\|false --confirm --deploy-order n]` | Registry of repos and their confirmed commands |
 | `feature add --title s [--priority P2 --mvp --repos a,b --summary s --value s --risk r --ui true\|false]` | New backlog feature |

@@ -84,7 +84,9 @@ export function cmdQuestion(args, ctx) {
   if (sub === 'list') {
     const rows = bl.questions.filter((q) => (!f.open || q.status === 'open') && (typeof f.feature !== 'string' || q.feature === f.feature))
       .map((q) => ({ id: q.id, status: q.status, to: q.to, feature: q.feature || '', text: q.text }));
-    return emit(rows, () => (rows.length ? table(rows, ['id', 'status', 'to', 'feature', 'text']) : 'No questions.'));
+    const cut = (t, n) => (t.length > n ? `${t.slice(0, n - 3)}...` : t);
+    const named = (r) => ({ ...r, feature: r.feature ? `${r.feature} "${cut(bl.features.find((x) => x.id === r.feature)?.title || '', 40)}"` : '' });
+    return emit(rows, () => (rows.length ? table(rows.map(named), ['id', 'status', 'to', 'feature', 'text']) : 'No questions.'));
   }
   throw new UserError('usage: question add "<text>" [--feature id] [--to user|product|architect|ux|build|verify] | question answer Q-n "<answer>" [--by who] | question list [--open] [--feature id]');
 }

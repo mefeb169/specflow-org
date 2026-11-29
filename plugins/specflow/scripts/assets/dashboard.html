@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="specflow-version" content="__SPECFLOW_VERSION__">
+<title>specflow progress</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1b1f24;--mute:#5d6672;--line:#dde1e6;--accent:#2457c5;--ok:#1d7a3f;--warn:#a85d00;--bad:#b3261e;--chip:#eceff3;--bar:#dfe4ea}
+@media (prefers-color-scheme:dark){:root{--bg:#14171b;--card:#1c2026;--text:#e6e9ed;--mute:#9aa4b0;--line:#2c333b;--accent:#7aa2ff;--ok:#5fd18a;--warn:#f0b04a;--bad:#ff8a80;--chip:#262c34;--bar:#2c333b}}
+*{box-sizing:border-box}
+body{overflow-wrap:anywhere;margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:0 16px 48px}
+header{position:sticky;top:0;background:var(--bg);padding:14px 0 10px;border-bottom:1px solid var(--line);z-index:2}
+h1{font-size:20px;margin:0 0 6px}
+h2{font-size:15px;margin:26px 0 10px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.counts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pill{background:var(--chip);border-radius:999px;padding:3px 11px;font-size:13px}
+.pill b{font-weight:650}
+.sub{color:var(--mute);font-size:13px}
+.stale{color:var(--warn)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.card>summary,.row{cursor:pointer;list-style:none}
+.card>summary::-webkit-details-marker{display:none}
+.ttl{font-weight:600}
+.id{color:var(--mute);font-size:12px;margin-left:6px;font-weight:400}
+.chip{display:inline-block;background:var(--chip);border-radius:6px;padding:0 7px;font-size:12px;margin:2px 4px 0 0}
+.chip.bad{color:var(--bad)}.chip.ok{color:var(--ok)}.chip.warn{color:var(--warn)}
+.steps{display:flex;gap:3px;margin:8px 0 4px}
+.steps i{flex:1;height:5px;border-radius:3px;background:var(--bar)}
+.steps i.on{background:var(--accent)}.steps i.cur{background:var(--ok)}
+.bar{height:6px;border-radius:3px;background:var(--bar);overflow:hidden;margin:3px 0 6px}
+.bar span{display:block;height:100%;background:var(--ok)}
+.meta{color:var(--mute);font-size:13px}
+.body{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;font-size:14px}
+.body p{margin:4px 0}
+code{background:var(--chip);padding:1px 6px;border-radius:5px;font-size:12.5px;word-break:break-all}
+ul.t{list-style:none;padding:0;margin:6px 0}
+ul.t li{padding:2px 0}ul.t li.d{color:var(--mute);text-decoration:line-through}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+input,select{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;font-size:14px}
+input{flex:1;min-width:160px}
+.row{display:flex;gap:10px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--line)}
+.row .when{color:var(--mute);font-size:12px;min-width:84px}
+.empty{color:var(--mute);font-style:italic}
+a{color:var(--accent)}
+details.sec>summary{cursor:pointer;font-size:15px;margin:26px 0 10px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:600}
+</style>
+</head>
+<body>
+<main id="app"><p class="empty">Loading...</p></main>
+<script>
+(function () {
+  var STAGES = ['proposed', 'defined', 'specified', 'designed', 'planned', 'implementing', 'verifying', 'accepted', 'released', 'done'];
+  var app = document.getElementById('app');
+  var D = null, lastGen = null, filt = readHash();
+
+  // All data is inserted as text nodes, never as HTML.
+  function h(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    for (var k in attrs || {}) {
+      if (k === 'class') e.className = attrs[k];
+      else if (k === 'text') e.textContent = attrs[k];
+      else e.setAttribute(k, attrs[k]);
+    }
+    [].concat(kids || []).forEach(function (c) { if (c != null && c !== false) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return e;
+  }
+  function readHash() {
+    var o = {};
+    location.hash.slice(1).split('&').forEach(function (p) { var kv = p.split('='); if (kv[0]) o[kv[0]] = decodeURIComponent(kv[1] || ''); });
+    return o;
+  }
+  function writeHash() {
+    var s = Object.keys(filt).filter(function (k) { return filt[k]; }).map(function (k) { return k + '=' + encodeURIComponent(filt[k]); }).join('&');
+    try { history.replaceState(null, '', '#' + s); } catch (e) {}
+  }
+  function ago(iso) {
+    if (!iso) return '';
+    var s = (Date.now() - Date.parse(iso)) / 1000;
+    if (s < 90) return 'just now';
+    if (s < 5400) return Math.round(s / 60) + ' min ago';
+    if (s < 129600) return Math.round(s / 3600) + ' h ago';
+    return new Date(iso).toISOString().slice(0, 10);
+  }
+  function title(it) { return h('span', {}, [h('span', { class: 'ttl', text: it.title }), h('span', { class: 'id', text: it.id })]); }
+  function chips(it) {
+    var c = [h('span', { class: 'chip', text: it.priority }), h('span', { class: 'chip', text: it.kind })];
+    if (it.mvp) c.push(h('span', { class: 'chip ok', text: 'MVP' }));
+    if (it.blocked) c.push(h('span', { class: 'chip bad', text: 'blocked' }));
+    if (it.rework && it.rework.open) c.push(h('span', { class: 'chip warn', text: 'rework ' + it.rework.open }));
+    (it.repos || []).forEach(function (r) { c.push(h('span', { class: 'chip', text: r })); });
+    return c;
+  }
+  function steps(stage) {
+    var i = STAGES.indexOf(stage);
+    return h('div', { class: 'steps', title: stage }, STAGES.map(function (_, n) { return h('i', { class: n < i ? 'on' : n === i ? 'cur' : '' }); }));
+  }
+  function bar(done, total) { return h('div', { class: 'bar' }, h('span', { style: 'width:' + (total ? Math.round(done * 100 / total) : 0) + '%' })); }
+
+  function card(it) {
+    var det = h('details', { class: 'card', 'data-k': 'i-' + it.id });
+    var sm = h('summary', {}, [title(it), h('div', {}, chips(it).concat(h('span', { class: 'chip', text: it.stage })))]);
+    sm.appendChild(steps(it.stage));
+    if (it.tasks && it.tasks.total) {
+      sm.appendChild(h('div', { class: 'meta', text: 'Tasks ' + it.tasks.done + '/' + it.tasks.total + Object.keys(it.tasks.per_repo).map(function (r) { var x = it.tasks.per_repo[r]; return '  |  ' + r + ' ' + x.done + '/' + x.total; }).join('') }));
+      sm.appendChild(bar(it.tasks.done, it.tasks.total));
+    }
+    sm.appendChild(h('div', { class: 'meta', text: 'Next: ' + it.next }));
+    det.appendChild(sm);
+    var b = h('div', { class: 'body' });
+    if (it.summary) b.appendChild(h('p', { text: it.summary }));
+    if (it.value) b.appendChild(h('p', { class: 'meta', text: 'Value: ' + it.value }));
+    if (it.held_by && it.held_by.length) b.appendChild(h('p', { class: 'chip bad', text: 'Held by: ' + it.held_by.join('; ') }));
+    var br = Object.keys(it.branches || {});
+    if (br.length) b.appendChild(h('p', { class: 'meta' }, ['Branches: '].concat(br.map(function (r) { return h('code', { text: r + ': ' + it.branches[r] }); }))));
+    Object.keys(it.delivery || {}).forEach(function (r) {
+      var d = it.delivery[r], ok = /^https?:/.test(d.url || '');
+      b.appendChild(h('p', { class: 'meta' }, ['PR ' + r + ' (' + d.state + '): ', ok ? h('a', { href: d.url, target: '_blank', rel: 'noopener', text: d.url }) : (d.url || '')]));
+    });
+    if (it.task_list && it.task_list.length) {
+      b.appendChild(h('ul', { class: 't' }, it.task_list.map(function (t) {
+        return h('li', { class: t.done ? 'd' : '', text: (t.done ? '[x] ' : '[ ] ') + t.text + (t.repo ? '  (' + t.repo + ')' : '') });
+      })));
+    }
+    if (it.spec_dir) b.appendChild(h('p', { class: 'meta', text: 'Spec: ' + it.spec_dir }));
+    det.appendChild(b);
+    return det;
+  }
+  function section(name, count, kids, empty) {
+    var out = [h('h2', { text: name + (count != null ? ' (' + count + ')' : '') })];
+    if (!kids.length) out.push(h('p', { class: 'empty', text: empty || 'Nothing here.' }));
+    return out.concat(kids);
+  }
+  function collapsed(name, count, kids) {
+    return h('details', { class: 'sec' }, [h('summary', { text: name + ' (' + count + ')' })].concat(kids));
+  }
+  function add(frag, nodes) { nodes.forEach(function (n) { frag.appendChild(n); }); }
+
+  function render() {
+    if (!D) return;
+    var open = {};
+    [].forEach.call(app.querySelectorAll('details[data-k]'), function (d) { if (d.open) open[d.getAttribute('data-k')] = 1; });
+    var sy = window.scrollY;
+    var items = D.items.filter(function (i) { return !i.dropped; });
+    var active = items.filter(function (i) { var n = STAGES.indexOf(i.stage); return n >= 2 && n <= 7; });
+    var done = items.filter(function (i) { return i.stage === 'released' || i.stage === 'done'; });
+    var backlog = items.filter(function (i) { return STAGES.indexOf(i.stage) < 2; });
+    var m = D.meta, age = Date.now() - Date.parse(m.generated_at);
+    var blockedN = active.filter(function (i) { return i.blocked; }).length;
+    var head = h('header', {}, [
+      h('h1', { text: m.product + ' progress' }),
+      h('div', { class: 'sub' }, [(m.milestone ? 'Milestone ' + m.milestone + '  |  ' : '') + (m.focus ? 'Focus: ' + m.focus.title + ' (' + m.focus.id + ')  |  ' : ''), h('span', { id: 'upd', class: age > 86400000 ? 'stale' : '', text: 'updated ' + ago(m.generated_at) })]),
+      h('div', { class: 'counts' }, [pill('in progress', active.length), pill('waiting on you', D.waiting_on_you.length), pill('blocked', blockedN), pill('done', done.length + ' / ' + items.length)])
+    ]);
+    var frag = document.createDocumentFragment();
+    frag.appendChild(head);
+    add(frag, section('Waiting on you', D.waiting_on_you.length, D.waiting_on_you.map(function (w) {
+      return h('div', { class: 'card' }, [h('div', { class: 'ttl', text: w.text }), h('div', { class: 'meta' }, [w.id ? w.id + '  |  ' : '', h('code', { text: w.command })])]);
+    }), 'Nothing is waiting on you.'));
+    add(frag, section('In progress', active.length, active.slice().sort(byPrio).map(card), 'No item is in progress.'));
+    add(frag, section('Next up', Math.min(5, D.ready.length), D.ready.slice(0, 5).map(function (r) {
+      return h('div', { class: 'row' }, [h('span', {}, [h('span', { class: 'ttl', text: r.title }), h('span', { class: 'id', text: r.id + ' [' + r.stage + ']' })]), h('span', { class: 'meta', text: r.reasons.slice(0, 2).join('; ') })]);
+    })));
+    add(frag, section('Blocked', D.blockers.length, D.blockers.map(function (b) {
+      return h('div', { class: 'card' }, [h('div', { class: 'ttl' }, [b.title, h('span', { class: 'id', text: b.item + ' ' + b.id + ' [' + b.kind + ']' })]), h('div', { class: 'meta', text: b.text })]);
+    }), 'No open blockers.'));
+    add(frag, section('Open questions', D.questions.length, D.questions.map(function (q) {
+      return h('div', { class: 'card' }, [h('div', { class: 'ttl', text: q.text }), h('div', { class: 'meta', text: q.id + ' to ' + q.to + (q.feature ? '  |  ' + q.feature_title + ' (' + q.feature + ')' : '') })]);
+    }), 'No open questions.'));
+    add(frag, section('Recent activity', null, D.activity.slice(0, 25).map(function (a) {
+      return h('div', { class: 'row' }, [h('span', { class: 'when', text: ago(a.at) }), h('span', {}, [(a.title || '') + (a.id ? ' (' + a.id + ') ' : ' '), h('span', { class: 'meta', text: a.event + ': ' + a.detail })])]);
+    })));
+
+    var tools = h('div', { class: 'tools' }, [
+      h('input', { id: 'q', type: 'search', placeholder: 'Search by title, id or summary', value: filt.q || '' }),
+      sel('p', 'priority', uniq(backlog, 'priority')), sel('k', 'kind', uniq(backlog, 'kind')), sel('r', 'repo', uniqRepos(backlog)), sel('m', 'milestone', uniq(backlog, 'milestone'))
+    ]);
+    var shown = backlog.filter(match).sort(byPrio);
+    var list = h('div', {}, shown.slice(0, 200).map(function (i) {
+      return h('details', { class: 'card' }, [h('summary', {}, [title(i), h('div', {}, chips(i))]), h('div', { class: 'body' }, [h('p', { text: i.summary || '(no summary)' })])]);
+    }));
+    if (shown.length > 200) list.appendChild(h('p', { class: 'empty', text: (shown.length - 200) + ' more: narrow the search.' }));
+    var bk = collapsed('Backlog, not started', shown.length + (shown.length !== backlog.length ? ' of ' + backlog.length : ''), [tools, list]);
+    bk.setAttribute('data-k', 'backlog');
+    if (open.backlog || filt.q || filt.p || filt.k || filt.r || filt.m) bk.open = true;
+    frag.appendChild(bk);
+    var dn = collapsed('Done', done.length, done.slice().sort(function (a, b) { return String(b.updated_at).localeCompare(String(a.updated_at)); }).slice(0, 150).map(function (i) {
+      return h('div', { class: 'row' }, [h('span', { class: 'when', text: (i.updated_at || '').slice(0, 10) }), title(i)]);
+    }));
+    dn.setAttribute('data-k', 'done');
+    if (open.done) dn.open = true;
+    frag.appendChild(dn);
+    app.textContent = '';
+    app.appendChild(frag);
+    [].forEach.call(app.querySelectorAll('details[data-k]'), function (d) { if (open[d.getAttribute('data-k')]) d.open = true; });
+    window.scrollTo(0, sy);
+    wire();
+  }
+  function pill(label, n) { return h('span', { class: 'pill' }, [h('b', { text: String(n) }), ' ' + label]); }
+  function byPrio(a, b) { return String(a.priority).localeCompare(String(b.priority)) || (b.mvp - a.mvp) || a.id.localeCompare(b.id, undefined, { numeric: true }); }
+  function uniq(list, key) { var s = {}; list.forEach(function (i) { if (i[key]) s[i[key]] = 1; }); return Object.keys(s).sort(); }
+  function uniqRepos(list) { var s = {}; list.forEach(function (i) { (i.repos || []).forEach(function (r) { s[r] = 1; }); }); return Object.keys(s).sort(); }
+  function sel(key, label, opts) {
+    var s = h('select', { 'data-f': key }, [h('option', { value: '', text: 'any ' + label })].concat(opts.map(function (o) { return h('option', { value: o, text: o }); })));
+    s.value = filt[key] || '';
+    return s;
+  }
+  function match(i) {
+    var q = (filt.q || '').toLowerCase();
+    if (q && (i.title + ' ' + i.id + ' ' + i.summary).toLowerCase().indexOf(q) < 0) return false;
+    if (filt.p && i.priority !== filt.p) return false;
+    if (filt.k && i.kind !== filt.k) return false;
+    if (filt.r && (i.repos || []).indexOf(filt.r) < 0) return false;
+    if (filt.m && i.milestone !== filt.m) return false;
+    return true;
+  }
+  function wire() {
+    var q = document.getElementById('q');
+    if (q) q.addEventListener('input', function () { filt.q = q.value; writeHash(); refilter(); });
+    [].forEach.call(app.querySelectorAll('select[data-f]'), function (s) {
+      s.addEventListener('change', function () { filt[s.getAttribute('data-f')] = s.value; writeHash(); refilter(); });
+    });
+  }
+  function refilter() {
+    var q = document.getElementById('q'), pos = q ? q.selectionStart : 0, had = document.activeElement === q;
+    render();
+    if (had) { q = document.getElementById('q'); q.focus(); q.setSelectionRange(pos, pos); }
+  }
+
+  function load() {
+    var old = document.getElementById('data-js');
+    var s = document.createElement('script');
+    s.id = 'data-js-new';
+    s.src = 'data.js?t=' + Date.now();
+    s.onload = function () {
+      if (old) old.remove();
+      s.id = 'data-js';
+      var d = window.SPECFLOW_DASHBOARD;
+      if (d && d.meta.generated_at !== lastGen) { lastGen = d.meta.generated_at; D = d; render(); }
+      else if (D) { var u = document.getElementById('upd'); if (u) u.textContent = 'updated ' + ago(D.meta.generated_at); }
+      schedule();
+    };
+    s.onerror = function () { s.remove(); if (!D) app.textContent = 'Cannot load data.js. Run: specflow dashboard'; schedule(); };
+    document.body.appendChild(s);
+  }
+  function schedule() { setTimeout(load, ((D && D.meta.refresh_seconds) || 30) * 1000); }
+  load();
+})();
+</script>
+</body>
+</html>

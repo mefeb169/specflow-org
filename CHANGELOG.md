@@ -2,6 +2,16 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow the plugin version in `plugins/specflow/.claude-plugin/plugin.json`.
 
+## [0.11.0] - 2026-11-29
+A progress dashboard that specflow keeps current by itself, so work can be followed by title instead of by id.
+### Added
+- `specflow dashboard [--open] [--out dir]`: writes `.specflow/cache/dashboard/index.html` and `data.js`. The page shows waiting-on-you (with the exact command), in-progress cards (stage bar, task progress per repo, branches, PR links, task checklist), next up, blocked, open questions, recent activity, and a collapsed searchable backlog and done list; light/dark, phone width, no server, no external requests.
+- Automatic upkeep: any command that saves state regenerates it; the Stop hook regenerates it when a `tasks.md` of an active item changed. Silent, best effort, no model tokens. Config `dashboard.enabled`, `dashboard.refresh_seconds`.
+- The session brief names the page when it exists.
+### Changed
+- Text output shows the item title next to the id in `question list` and blocker messages (JSON unchanged).
+- Tests `tests/phase7.test.mjs`.
+
 ## [0.10.0] - 2026-11-27
 Task-level execution: smaller, self-contained units of work and clear points. Measured first: clearing the PM session at workflow boundaries beat the plain 100k budget by only 1.3 points on average (`docs/usage-analysis/clearsim.mjs`, findings section 7), so it ships opt-in; the builder side (cards) is the main change. A 0.9.0 workspace keeps working before `specflow upgrade --apply`.
 ### Added
