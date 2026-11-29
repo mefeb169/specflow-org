@@ -101,7 +101,7 @@ test('P3-1. deliver refuses: commit mode, and every precondition with a list', (
   assert.match(e, /uncommitted changes/);
   assert.match(e, /no "origin" remote/);
   sh(fx.be, 'git', ['switch', '-q', '-c', 'other']);
-  assert.match(bad(run('deliver', 'F-001')).err, /on branch other, the item's branch is 001-x/);
+  assert.match(bad(run('deliver', 'F-001')).err, /on branch "other", the item's branch is "001-x"/);
   assert.deepEqual(t.gh(), [], 'gh was never called');
   t.cleanup();
 });
@@ -595,8 +595,8 @@ test('P3-20. skills, docs and workspace block describe delivery and release', ()
 });
 
 test('P3-21. version 0.7.0+ in plugin.json and package.json; HELP lists deliver and release; guard text agrees', () => {
-  assert.equal(JSON.parse(readRepo(...PLUGIN, '.claude-plugin', 'plugin.json')).version, '0.11.0');
-  assert.equal(JSON.parse(readRepo('package.json')).version, '0.11.0');
+  assert.equal(JSON.parse(readRepo(...PLUGIN, '.claude-plugin', 'plugin.json')).version, '0.12.0');
+  assert.equal(JSON.parse(readRepo('package.json')).version, '0.12.0');
   const help = cli(process.cwd(), '--help').out;
   for (const w of ['deliver <id> [--dry-run]', 'deliver status', 'deliver merge', 'release step add', 'release step rm', 'release step list', 'release set --by-ai', 'release plan <id>', 'release run <id>', 'release verify <id>']) assert.ok(help.includes(w), w);
   assert.match(readRepo('README.md'), /Public beta \(0\.9\.0\)/);

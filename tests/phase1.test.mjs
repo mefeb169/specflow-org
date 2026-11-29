@@ -413,6 +413,7 @@ test('P1-19. rework rounds: start from verifying, keep branches, close on accept
   const fx = setup(); auto(fx.root);
   const id = add(fx.root, 'Reworked');
   linkSpec(fx.root, id, { 'spec.md': '# s\n', 'tasks.md': '- [x] T1 [repo:backend] done\n' });
+  sh(fx.be, 'git', ['switch', '-q', '-c', 'feat-x']); // the recorded branch is really checked out (verify run refuses otherwise)
   patchBacklog(fx.root, (b) => { const f = b.features[0]; f.stage = 'verifying'; f.branches = { backend: 'feat-x' }; f.gates.acceptance = { approved_at: 'x', by: 'human', note: '' }; });
   assert.match(cli(fx.root, 'rework', 'start', id).err, /--reason required/);
   const r = ok(cli(fx.root, 'rework', 'start', id, '--reason', 'reviewer found a missing guard'));

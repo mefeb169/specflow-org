@@ -5,6 +5,7 @@ import { isContainer, isUi, liteGates, repoDir, slicingCfg, specDirAbs, uxConfig
 import { headSha, isGitRepo } from './git.mjs';
 import { releaseCfg } from './team.mjs';
 import { latestEvidence, readEvidence } from './verify.mjs';
+import { evidenceOnOtherBranch } from './branchcheck.mjs';
 
 const readIf = (file) => (file && fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null);
 
@@ -184,6 +185,7 @@ export function checkEntry(ctx, f, target) {
         if (!last) fail.push(`no test/manual evidence for repo "${name}" (specflow verify run ${f.id} --repo ${name})`);
         else if (last.result !== 'pass') fail.push(`latest verification for "${name}" FAILED (${last.at})`);
         else if ((last.sha || 'none') !== head) fail.push(`verification for "${name}" is stale: evidence at ${String(last.sha).slice(0, 8)}, HEAD is ${head.slice(0, 8)}`);
+        else if (evidenceOnOtherBranch(last, f.branches?.[name])) fail.push(`verification for "${name}" was recorded on branch ${last.branch}, the item's branch is ${f.branches[name]}`);
       }
       need(ev.some((e) => e.kind === 'review' && e.result === 'pass'), 'no passing review evidence (specflow evidence add --kind review --result pass)');
       if (isUi(ctx, f) && uxConfig(ctx).require_ux_review) {
