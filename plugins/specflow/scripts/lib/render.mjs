@@ -101,7 +101,7 @@ export function warnings(ctx) {
       const dir = repoDir(ctx, repo);
       const want = f.branches[name];
       const cur = currentBranch(dir);
-      if (want && cur && cur !== want) w.push(`${f.id}/${name}: on branch "${cur}", feature branch is "${want}"`);
+      if (want && cur && cur !== want) w.push(`${f.id}/${name}: on branch "${cur}", feature branch is "${want}" (verify and dispatch refuse until you switch: git -C "${dir}" switch ${want})`);
       const last = latestEvidence(ev, name, ['test', 'manual']);
       const head = headSha(dir);
       if (last && head && last.sha !== head) w.push(`${f.id}/${name}: HEAD ${head.slice(0, 8)} differs from last verified ${String(last.sha).slice(0, 8)} (stale)`);

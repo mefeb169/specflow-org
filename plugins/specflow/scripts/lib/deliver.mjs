@@ -9,6 +9,7 @@ import { stageIdx } from './lifecycle.mjs';
 import { openBlockers } from './gates.mjs';
 import { deliveryCfg } from './team.mjs';
 import { appendEvidence, latestEvidence, readEvidence, tail } from './verify.mjs';
+import { branchMismatch, evidenceOnOtherBranch, mismatchText } from './branchcheck.mjs';
 
 /** SPECFLOW_GH ("path" or `node "script.mjs"`, quotes allowed) replaces `gh`; tests use a fake script. */
 function ghArgv() {
@@ -63,7 +64,11 @@ export function repoProblems(ctx, f, name, ev) {
   else if ((last.sha || 'none') !== head) p.push(`verification is stale: evidence at ${String(last.sha).slice(0, 8)}, HEAD is ${String(head).slice(0, 8)}`);
   const want = f.branches[name];
   if (!want) p.push('no branch recorded for this item');
-  else if (currentBranch(dir) !== want) p.push(`on branch ${currentBranch(dir)}, the item's branch is ${want}`);
+  else if (currentBranch(dir) !== want) {
+    const m = branchMismatch(ctx, f, name);
+    p.push(m ? mismatchText(f, m) : `on branch ${currentBranch(dir)}, the item's branch is ${want}`);
+  }
+  if (evidenceOnOtherBranch(last, want)) p.push(`verification was recorded on branch ${last.branch}, the item's branch is ${want}`);
   if (isDirty(dir)) p.push('uncommitted changes');
   if (!remoteUrl(dir)) p.push('no "origin" remote');
   return p;

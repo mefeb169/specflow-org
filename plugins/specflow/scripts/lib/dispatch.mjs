@@ -7,6 +7,7 @@ import { ROLE_AGENT, ROLE_FALLBACK, ROLE_TARGET, TEAM_ROLES, leadOf, releaseCfg,
 import { releaseFile } from './release.mjs';
 import { pickModel } from './models.mjs';
 import { writeCard } from './cards.mjs';
+import { assertBranch } from './branchcheck.mjs';
 
 const PROMPT_MAX = 1200;
 const cut = (s, n) => (String(s).length > n ? `${String(s).slice(0, n - 3)}...` : String(s));
@@ -120,6 +121,8 @@ export function dispatch(ctx, f, flags = {}) {
   const { repo, todo } = perRepo ? pickRepo(ctx, f, flags.repo, role, team) : { repo: null, todo: [] };
   const lead = role === 'lead' ? (repo ? leadOf(team, repo) : leadOf(team, f.repos[0])) : null;
   if (role === 'lead' && !lead) throw new UserError(`no lead covers ${repo || f.repos.join(', ')}: add one with \`team lead add\``);
+  // The agent works in the repo's checked-out branch: refuse before building a prompt when it is another item's.
+  if (perRepo) assertBranch(ctx, f, repo ? [repo] : f.repos);
   const target = ROLE_TARGET[role];
   let qs = ctx.backlog.questions.filter((q) => q.status === 'open' && q.feature === f.id && q.to === target);
   if (flags.question !== undefined) {

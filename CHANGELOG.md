@@ -2,6 +2,16 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow the plugin version in `plugins/specflow/.claude-plugin/plugin.json`.
 
+## [0.12.0] - 2026-11-29
+Work and evidence can no longer be recorded on the wrong branch. Several features share one working tree, so a stray checkout used to give "fresh" evidence (same HEAD) that belonged to different work, and builders that committed to the wrong branch.
+### Changed
+- `verify run`, `evidence add --repo` and `dispatch` (builder, lead, reviewer) refuse when the repo is on another branch than the item's recorded one. The error names both branches and prints the `git switch` command. No override flag, and nothing switches branches by itself.
+- Evidence entries record the branch. The accepted gate and `deliver` treat evidence recorded on another branch as stale even at the same SHA. Entries from before 0.12.0 (no branch) are judged by SHA only.
+- The session-start wrong-branch warning says that verify and dispatch refuse until you switch, with the command.
+- `deliver` words its wrong-branch problem the same way (shared helper `lib/branchcheck.mjs`).
+- Unchanged by design: every high-stakes command (deliver, merge, gate approve, release, branches create, upgrade --apply, raw git push) still asks in auto mode.
+- Tests `tests/branchcheck.test.mjs`.
+
 ## [0.11.0] - 2026-11-29
 A progress dashboard that specflow keeps current by itself, so work can be followed by title instead of by id.
 ### Added

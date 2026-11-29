@@ -1,6 +1,7 @@
 import { UserError, getFeature, getRepo, logHistory, repoDir } from '../lib/state.mjs';
 import { EVIDENCE_KINDS } from '../lib/lifecycle.mjs';
-import { headSha } from '../lib/git.mjs';
+import { currentBranch, headSha } from '../lib/git.mjs';
+import { assertBranch } from '../lib/branchcheck.mjs';
 import { appendEvidence, runVerify, tail } from '../lib/verify.mjs';
 import { emit, need } from './io.mjs';
 
@@ -27,8 +28,15 @@ export function cmdEvidence(args, ctx) {
   const result = args.flags.result;
   if (!['pass', 'fail'].includes(result)) throw new UserError('--result must be pass or fail');
   let sha = '';
-  if (args.flags.repo) sha = headSha(repoDir(ctx, getRepo(ctx, args.flags.repo))) || 'none';
-  const e = appendEvidence(ctx, f, { kind, repo: args.flags.repo, result, note: typeof args.flags.note === 'string' ? args.flags.note : '', sha, tail: '' });
+  let branch = '';
+  if (args.flags.repo) {
+    const repo = getRepo(ctx, args.flags.repo);
+    assertBranch(ctx, f, [repo.name]);
+    const dir = repoDir(ctx, repo);
+    sha = headSha(dir) || 'none';
+    branch = currentBranch(dir) || '';
+  }
+  const e = appendEvidence(ctx, f, { kind, repo: args.flags.repo, result, note: typeof args.flags.note === 'string' ? args.flags.note : '', sha, branch, tail: '' });
   logHistory(f, 'link', `evidence ${kind} ${result}`);
   ctx.saveBacklog();
   emit(e, `${f.id}: ${kind} evidence recorded (${result})`);
