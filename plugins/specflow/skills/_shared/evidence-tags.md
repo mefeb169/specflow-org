@@ -10,6 +10,8 @@ Tag every claim about the existing project:
 | `[planned]` | A spec, backlog item or roadmap entry, not yet built |
 | `[unknown]` | Not determined; say what would resolve it |
 | `[conflict]` | Two sources disagree; name both |
+| `[web:n]` | Research only: stated by row n of the report's Sources table (a vendor's own claim is a claim, not proof) |
+| `[inferred]` | Research only: the researcher's conclusion, not stated by any source |
 
 Documentation alone never earns `[code]`. Missing documentation does not mean functionality is absent.
 A feature is never "done" because of its title, a ticked task, or unverified code.

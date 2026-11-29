@@ -66,6 +66,7 @@ export function buildDashboardData(ctx) {
     waiting_on_you: waiting,
     questions: bl.questions.filter((q) => q.status === 'open').map((q) => ({ id: q.id, text: q.text, to: q.to, feature: q.feature, feature_title: q.feature ? title(q.feature) : '' })),
     blockers: bl.features.filter((f) => !f.dropped).flatMap((f) => openBlockers(f).map((b) => ({ item: f.id, title: f.title, id: b.id, kind: b.kind, text: b.text }))),
+    briefs: (ctx.memory.briefs || []).slice(-20).reverse().map((b) => ({ id: b.id, role: b.role, text: b.text, status: b.status, report: b.report, summary: b.summary, for: b.for })),
     ready: ranking(ctx).ready.slice(0, 10),
     activity: activity.slice(0, 70),
   };

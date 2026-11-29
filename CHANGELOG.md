@@ -2,6 +2,18 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow the plugin version in `plugins/specflow/.claude-plugin/plugin.json`.
 
+## [0.13.0] - 2026-11-29
+Roles for general work. Before this, no specflow role could use the web: asking the product role to research a competitor came back with "subagents have no web access", and the PM session did the research itself (search, fetch, curl, grep), using up its context. Research and go-to-market content now have a role, a method and a record.
+### Added
+- `researcher` role (agent `specflow:researcher`, on by default, opus, WebSearch and WebFetch) with a method in `skills/research/SKILL.md`: source plan by depth, fallbacks for client-rendered sites, a fixed sourced report (sources table, feature catalogue, fit with our product, phasing, confidence and gaps), `[web:n]` and `[inferred]` tags on every claim.
+- `marketing` role (agent `specflow:marketing`, off by default, sonnet, no shell): pitch documents, stakeholder notes, social posts, video scripts, landing copy; never presents unfinished features as available.
+- Briefs: `specflow brief add|list|show|done|drop` and `specflow dispatch B-n`. Reports go to `config.briefs.<role>.dir` (default `research/`, `marketing/`). Linked reports appear on the `Research:` line of product, ux and architect packets. `question add --to research` is valid; `brief done` answers the linked question.
+- Setup questions `roles.marketing` and `briefs.research_dir`. `status` shows open briefs; the dashboard lists them.
+### Changed
+- `dispatch <item> --role researcher|marketing` is refused with the brief command. The flow skill sends research and content requests to briefs, and web research never runs in the PM session.
+- `specflow brief` with no subcommand is still the session brief.
+- Tests `tests/briefs.test.mjs`.
+
 ## [0.12.0] - 2026-11-29
 Work and evidence can no longer be recorded on the wrong branch. Several features share one working tree, so a stray checkout used to give "fresh" evidence (same HEAD) that belonged to different work, and builders that committed to the wrong branch.
 ### Changed

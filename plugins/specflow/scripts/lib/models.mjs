@@ -19,6 +19,9 @@ export const ROLE_TIERS = {
   reviewer: { low: 'haiku', medium: 'sonnet', high: 'opus' },
   profiler: { low: 'haiku', medium: 'haiku', high: 'haiku' },
   release: { low: 'haiku', medium: 'sonnet', high: 'sonnet' },
+  // Briefs: the level is the brief's depth (quick = low, standard = medium, deep = high).
+  researcher: { low: 'sonnet', medium: 'opus', high: 'opus' },
+  marketing: { low: 'sonnet', medium: 'sonnet', high: 'sonnet' },
 };
 
 // Thresholds on tasks.md (task count) for the complexity levels.

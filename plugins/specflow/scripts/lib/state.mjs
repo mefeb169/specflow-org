@@ -59,7 +59,7 @@ export const paths = (root) => {
   };
 };
 
-export const emptyMemory = () => ({ schema_version: 2, preferences: {}, decisions: [], lessons: [] });
+export const emptyMemory = () => ({ schema_version: 2, preferences: {}, decisions: [], lessons: [], briefs: [] });
 
 /** Fills schema-v2 fields on a feature in memory (0.4.0 workspaces lack them). Never overwrites a value. */
 export function normalizeFeature(f) {

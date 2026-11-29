@@ -332,7 +332,7 @@ const qOf = (root, env = {}) => JSON.parse(cliEnv(root, env, 'setup', 'questions
 test('P2-13. setup questions: order, shape and defaults derived from the workspace', () => {
   const fx = setup();
   const qs = qOf(fx.root, { SPECFLOW_FAKE_GRAPHIFY: '0' });
-  assert.deepEqual(qs.map((q) => q.id), ['workflow', 'autonomy', 'delivery.mode', 'delivery.target_branch', 'release.by_ai', 'testing.unit_required', 'testing.data_rules', 'models.planning', 'models.building', 'team.leads', 'team.communication', 'tools.graphify', 'milestone', 'slicing']);
+  assert.deepEqual(qs.map((q) => q.id), ['workflow', 'autonomy', 'delivery.mode', 'delivery.target_branch', 'release.by_ai', 'testing.unit_required', 'testing.data_rules', 'models.planning', 'models.building', 'team.leads', 'team.communication', 'roles.marketing', 'briefs.research_dir', 'tools.graphify', 'milestone', 'slicing']);
   for (const q of qs) assert.ok(q.text && q.why && Array.isArray(q.options) && 'default' in q, q.id);
   const d = Object.fromEntries(qs.map((q) => [q.id, q.default]));
   assert.equal(d.workflow, 'feature');
@@ -345,6 +345,8 @@ test('P2-13. setup questions: order, shape and defaults derived from the workspa
   assert.equal(d['models.building'], 'sonnet');
   assert.equal(d['team.leads'], 'no');
   assert.equal(d['team.communication'], 'short');
+  assert.equal(d['roles.marketing'], 'no');
+  assert.equal(d['briefs.research_dir'], 'research');
   assert.equal(d['tools.graphify'], 'no');
   assert.equal(d.milestone, null);
   assert.equal(d.slicing, '15 tasks / 1 migration');
@@ -467,8 +469,8 @@ test('P2-19. lean status: >30 open items and no milestone hide proposed ones wit
 
 test('P2-20. version in plugin.json and package.json; HELP lists every Phase 2 command', () => {
   const root = path.resolve(PLUGIN, '..', '..');
-  assert.equal(JSON.parse(read('.claude-plugin', 'plugin.json')).version, '0.12.0');
-  assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version, '0.12.0');
+  assert.equal(JSON.parse(read('.claude-plugin', 'plugin.json')).version, '0.13.0');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version, '0.13.0');
   const help = cli(path.resolve(PLUGIN), 'help').out;
   for (const c of ['team set', 'team lead add', 'team generate', 'dispatch <id>', 'setup questions', 'setup apply', 'setup status']) assert.ok(help.includes(c), c);
   const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { UserError, currentMilestone, repoDir, slicingCfg } from './state.mjs';
 import { AUTONOMY_LEVELS } from './lifecycle.mjs';
 import { currentBranch } from './git.mjs';
-import { COMMUNICATION, DELIVERY_MODES, WORKFLOWS, deliveryCfg, materializeTeam, modelOk, releaseCfg, setReleaseByAi, teamCfg, testingCfg, toolsCfg } from './team.mjs';
+import { COMMUNICATION, DELIVERY_MODES, WORKFLOWS, briefsCfg, deliveryCfg, materializeTeam, modelOk, releaseCfg, setReleaseByAi, teamCfg, testingCfg, toolsCfg } from './team.mjs';
 import { stageIdx } from './lifecycle.mjs';
 
 const PLANNING_ROLES = ['product', 'architect', 'ux', 'lead', 'reviewer'];
@@ -48,6 +48,8 @@ export function setupQuestions(ctx) {
     { id: 'models.building', text: 'Which model should implement and verify (builders, verifier)?', options: opts([['sonnet', 'Sonnet (balanced)'], ['opus', 'Opus'], ['haiku', 'Haiku (fastest)']]), default: models(BUILDING_ROLES).length === 1 ? models(BUILDING_ROLES)[0] : 'sonnet', why: 'Building follows a written plan, so a cheaper model is usually enough.' },
     { id: 'team.leads', text: 'Use a team lead per area (for example backend, web, mobile)?', options: YESNO, default: yn(team.roles.lead.enabled), why: repos >= 4 ? `You have ${repos} repos: leads keep each area's plan separate (one lead per repo to start).` : 'Leads only pay off with many repos; with few repos the architect plans directly.' },
     { id: 'team.communication', text: 'How much detail do you want in progress updates?', options: opts([['short', 'Short'], ['normal', 'Normal'], ['detailed', 'Detailed']]), default: team.communication, why: 'Sets how much the PM tells you after each step.' },
+    { id: 'roles.marketing', text: 'Turn on the marketing role (pitch documents, stakeholder notes, social posts, video scripts, landing copy)?', options: YESNO, default: yn(team.roles.marketing.enabled), why: 'Off by default. When on, the PM can hand such requests to a marketing role through `specflow brief add --role marketing`, instead of writing them in its own session.' },
+    { id: 'briefs.research_dir', text: 'Which folder should research reports go to?', options: [], default: briefsCfg(ctx).researcher.dir, why: 'The researcher role writes its sourced reports here (relative to the workspace root), for example research or sales/findings.' },
     { id: 'tools.graphify', text: 'Use the graphify code graph (AST only, no AI) for code search?', options: YESNO, default: yn(graphifyAvailable()), why: `Recorded only for now: nothing uses graphify yet (a later phase will). ${graphifyAvailable() ? 'graphify is installed.' : 'graphify was not found on PATH.'}` },
     { id: 'milestone', text: 'Is there a current milestone to focus on (name), or none?', options: [], default: currentMilestone(ctx), why: open > 30 ? `${open} items are open: without a milestone the status list will be long.` : 'A milestone limits status and next to one scope.' },
     { id: 'slicing', text: 'When should a slice be split (tasks and migrations)?', options: [], default: `${sl.max_tasks} tasks / ${sl.max_migrations} migration`, why: 'Slices above this size must be split or carry a recorded waiver.' },
@@ -87,6 +89,8 @@ const HANDLERS = {
   'models.building': { parse: (v) => { if (!modelOk(v)) throw new Error('must be opus, sonnet, haiku, inherit, fable or a claude-* id'); return v; }, set: (c, v) => setModels(c, BUILDING_ROLES, v) },
   'team.leads': { parse: bool, set: setLeads },
   'team.communication': { parse: oneOf(COMMUNICATION), set: (c, v) => { materializeTeam(c).communication = v; } },
+  'roles.marketing': { parse: bool, set: (c, v) => { const t = materializeTeam(c); t.roles.marketing.enabled = v; if (!t.locked.includes('marketing')) t.locked.push('marketing'); } },
+  'briefs.research_dir': { parse: (v) => { const s = text(v).split('\\').join('/').replace(/\/+$/, ''); if (!s || s.startsWith('/') || /^[a-zA-Z]:/.test(s) || s.split('/').includes('..')) throw new Error('must be a relative folder inside the workspace'); return s; }, set: (c, v) => { c.config.briefs = { ...briefsCfg(c), researcher: { ...briefsCfg(c).researcher, dir: v } }; } },
   'tools.graphify': { parse: bool, set: (c, v) => { c.config.tools = { ...toolsCfg(c), graphify: v }; } },
   milestone: { parse: noneToNull, set: (c, v) => { c.config.current_milestone = v; } },
   slicing: { parse: parseSlicing, show: (v) => `${v.max_tasks} tasks / ${v.max_migrations} migration`, set: (c, v) => { c.config.slicing = { ...slicingCfg(c), ...v }; } },
