@@ -160,7 +160,7 @@ export function cmdBlocker(args, ctx) {
     f.blockers.push(b);
     logHistory(f, 'blocker', `${b.id} opened: ${text}`);
     ctx.saveBacklog();
-    return emit(b, `${f.id} blocker ${b.id} opened`);
+    return emit(b, `${f.id} "${f.title.slice(0, 50)}" blocker ${b.id} opened`);
   }
   if (sub === 'resolve') {
     const b = f.blockers.find((x) => x.id === a);
@@ -168,7 +168,7 @@ export function cmdBlocker(args, ctx) {
     b.open = false; b.resolved = now();
     logHistory(f, 'blocker', `${b.id} resolved${typeof args.flags.note === 'string' ? `: ${args.flags.note}` : ''}`);
     ctx.saveBacklog();
-    return emit(b, `${f.id} blocker ${b.id} resolved`);
+    return emit(b, `${f.id} "${f.title.slice(0, 50)}" blocker ${b.id} resolved`);
   }
   throw new UserError('usage: blocker add <id> "<text>" --kind k | blocker resolve <id> <B-n>');
 }

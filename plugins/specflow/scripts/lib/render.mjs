@@ -6,6 +6,7 @@ import { currentBranch, headSha } from './git.mjs';
 import { latestEvidence, readEvidence } from './verify.mjs';
 import { childrenOf, currentMilestone, handoffRel, inMilestoneScope, isLegacy, isUi, paths, readJson, repoDir, specDirAbs } from './state.mjs';
 import { workspaceStale } from './runtime.mjs';
+import { dashboardRel } from './dashboard.mjs';
 
 const PRIO = { P0: 0, P1: 1, P2: 2, P3: 3 };
 const RISK = { low: 0, med: 1, high: 2 };
@@ -132,6 +133,7 @@ export function brief(ctx) {
   if (bl.parked.length) add(cut(`Parked: ${bl.parked.join(', ')} (specflow resume)`, 80), 7);
   const m = currentMilestone(ctx);
   if (m) add(cut(`Milestone: ${m}`, 50), 6);
+  if (fs.existsSync(path.resolve(ctx.root, dashboardRel(ctx)))) add(`Progress page: ${dashboardRel(ctx)} (specflow dashboard --open)`, 3.5);
   const prefs = Object.entries(ctx.memory.preferences || {}).slice(0, 8).map(([k, v]) => `${k}=${v.value}`).join('; ');
   if (prefs) add(cut(`Preferences: ${prefs}`, 150), 4);
   const openQ = bl.questions.filter((q) => q.status === 'open').length;

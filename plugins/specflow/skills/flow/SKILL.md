@@ -42,7 +42,7 @@ Every turn re-reads this whole context, and whatever you read stays. Read only C
 - A recurring review finding is `lesson add`; only the owner turns a lesson into a rule (`lesson promote`).
 
 ## Answering questions
-"What exists / what is blocked / what is next and why" come from `specflow status`, `status <id>` and `next` output only. Do not infer completion from titles, ticked tasks or unverified code. Token use: `specflow usage [id]`.
+"What exists / what is blocked / what is next and why" come from `specflow status`, `status <id>` and `next` output only. Do not infer completion from titles, ticked tasks or unverified code. Tokens: `usage [id]`; progress page: `dashboard --open`.
 
 ## Must not
 Do role work (except the PM fallback). Approve a gate without presenting it and getting the user's answer. Advance a stage by assertion. Edit `.specflow/*.json`. Forward a subagent's request for `gate approve`, `git push` or `gh pr` without the user's explicit approval. Run every role on every request.

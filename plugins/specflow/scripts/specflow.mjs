@@ -21,6 +21,9 @@ import { cmdTeam } from './commands/team.mjs';
 import { cmdUpgrade } from './commands/upgrade.mjs';
 import { cmdInstall, cmdUninstall } from './commands/install.mjs';
 import { cmdUsage } from './commands/usage.mjs';
+import { cmdDashboard } from './commands/dashboard.mjs';
+import { dashboardCfg } from './lib/state.mjs';
+import { writeDashboard } from './lib/dashboard.mjs';
 
 const HELP = `specflow <command>   (alias: sflow)
   init [--root-is-repo] | scan | doctor | validate | brief | upgrade [--apply] | --version
@@ -50,6 +53,7 @@ const HELP = `specflow <command>   (alias: sflow)
   release step add <name> --run c [--repo r --kind deploy|migrate|restart|smoke|other --approval ask|none --timeout s --post] | release step rm <name> [--post] | release step list | release set --by-ai true|false [--require-merged true|false]
   release plan <id> | release run <id> [--step name --again] | release verify <id>   (release pipeline; run and verify only when release.by_ai is on)
   usage [id] [--since date --all --transcripts dir]   (tokens per item and role, read from Claude Code transcripts)
+  dashboard [--open] [--out dir]   (readable progress page in .specflow/cache/dashboard/; kept current automatically after every state change)
   branches create <id>  verify run <id> --repo r [--kind k]  evidence add <id> --kind k --result r --note s
 All commands accept --json.`;
 
@@ -77,11 +81,13 @@ function main() {
     scan: cmdScan,
     doctor: (a, c) => { const d = doctor(c); emit(d, renderDoctor(d)); if (d.some((x) => !x.ok && x.name === 'state validation')) process.exitCode = 1; },
     repo: cmdRepo, feature: cmdFeature, dep: cmdDep, blocker: cmdBlocker, stage: cmdStage, gate: cmdGate, check: cmdCheck,
-    branches: cmdBranches, verify: cmdVerify, evidence: cmdEvidence, status: cmdStatus, next: cmdNext, validate: cmdValidate, upgrade: cmdUpgrade, slice: cmdSlice, issue: cmdIssue, question: cmdQuestion, intake: cmdIntake, pref: cmdPref, decision: cmdDecision, lesson: cmdLesson, checkpoint: cmdCheckpoint, rework: cmdRework, focus: cmdFocus, interrupt: cmdInterrupt, resume: cmdResume, milestone: cmdMilestone, team: cmdTeam, dispatch: cmdDispatch, setup: cmdSetup, deliver: cmdDeliver, release: cmdRelease, usage: cmdUsage,
+    branches: cmdBranches, verify: cmdVerify, evidence: cmdEvidence, status: cmdStatus, next: cmdNext, validate: cmdValidate, upgrade: cmdUpgrade, slice: cmdSlice, issue: cmdIssue, question: cmdQuestion, intake: cmdIntake, pref: cmdPref, decision: cmdDecision, lesson: cmdLesson, checkpoint: cmdCheckpoint, rework: cmdRework, focus: cmdFocus, interrupt: cmdInterrupt, resume: cmdResume, milestone: cmdMilestone, team: cmdTeam, dispatch: cmdDispatch, setup: cmdSetup, deliver: cmdDeliver, release: cmdRelease, usage: cmdUsage, dashboard: cmdDashboard,
   };
   const fn = commands[cmd];
   if (!fn) throw new UserError(`Unknown command "${cmd}". Run \`specflow help\`.`);
   fn(args, ctx);
+  // Keep the progress page current: one regeneration per command that saved state. Never changes output or exit code.
+  if (ctx.dirty && cmd !== 'dashboard' && dashboardCfg(ctx).enabled) { try { writeDashboard(ctx); } catch { /* best effort */ } }
 }
 
 try {
