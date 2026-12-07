@@ -107,7 +107,7 @@ test('P4-3. overrides: complexity by hand, ceilings, fixed policy, non-tier mode
   assert.equal(rev().model, 'sonnet', 'configured model is a ceiling');
   assert.match(rev().model_reason, /capped at sonnet/);
   ok(cli(fx.root, 'team', 'set', 'reviewer', '--model', 'inherit'));
-  assert.equal(rev().model, 'inherit', 'non-tier models pass through');
+  assert.equal(rev().model, null, 'inherit: the PM omits the Agent model (0.14.0)');
   ok(cli(fx.root, 'team', 'set', 'reviewer', '--model', 'opus'));
   ok(cli(fx.root, 'feature', 'set', id, 'complexity', 'low'));
   ok(cli(fx.root, 'team', 'set', '--model-policy', 'fixed'));

@@ -7,7 +7,7 @@ import { paths } from './state.mjs';
 
 // 0.9.0 lowered the budget from 150k/100k: measured on three workspaces, 100k cuts PM context tokens by about 20-25%.
 // 0.10.0: boundary clearing measured at +1.3 points over the plain budget (docs/usage-findings.md section 7), so it is opt-in.
-export const SESSION_DEFAULTS = { context_budget: 100000, repeat_every: 50000, clear_at: "budget", soft_budget: 80000 };
+export const SESSION_DEFAULTS = { context_budget: 100000, repeat_every: 50000, clear_at: "budget", soft_budget: 80000, prompt_reminder: true };
 export const CLEAR_MODES = ["budget", "boundary"];
 export const SESSION_DEFAULTS_0_8 = { context_budget: 150000, repeat_every: 100000 };
 const TAIL_BYTES = 512 * 1024;
@@ -22,6 +22,7 @@ export function validateSession(ctx) {
     if (!(Number.isInteger(s[k]) && s[k] >= 0)) e.push(`session.${k} must be a whole number >= 0 (0 turns it off)`);
   }
   if (!CLEAR_MODES.includes(s.clear_at)) e.push(`session.clear_at must be one of ${CLEAR_MODES.join(", ")}`);
+  if (typeof s.prompt_reminder !== 'boolean') e.push('session.prompt_reminder must be true or false');
   return e;
 }
 

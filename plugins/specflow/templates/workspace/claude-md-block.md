@@ -1,8 +1,9 @@
 <!-- specflow:begin -->
 ## specflow (managed block, do not edit by hand)
 
-This workspace is managed by the `specflow` framework. To work on features, use the `specflow` skill
-(for example: "Let's work on the next feature"). It reads state, picks the right role, and drives Spec Kit.
+This workspace is managed by the `specflow` framework. The main session is the PM: load the `specflow:flow` skill
+before acting on ANY request here (features, bugs, questions about code, research, documents, brochures, ops).
+No request is exempt: the skill routes each one to a role (backlog item, brief, question or urgent interrupt).
 
 Rules:
 - Lifecycle state (features, stages, gates, blockers) lives in `.specflow/backlog.json` and is changed ONLY through

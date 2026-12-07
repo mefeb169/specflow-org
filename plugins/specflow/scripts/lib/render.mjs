@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { STAGES, STAGE_ROLE, stageIdx } from './lifecycle.mjs';
+import { GATE_STAGE, STAGES, STAGE_ROLE, stageIdx } from './lifecycle.mjs';
 import { depsStatus, openBlockers, requiredGates, checkTasks, uxCheck } from './gates.mjs';
 import { currentBranch, headSha } from './git.mjs';
 import { latestEvidence, readEvidence } from './verify.mjs';
@@ -19,6 +19,9 @@ export function nextAction(ctx, f) {
     const ux = uxCheck(ctx, f);
     if (ux.length) return `write ux.md (flows, states, copy, a11y) [specflow:ux]: ${ux[0]}`;
   }
+  // A gate approved AT this stage that is required and still open comes first: the PM presents it to the user.
+  const gate = Object.keys(GATE_STAGE).find((g) => GATE_STAGE[g] === f.stage);
+  if (gate && requiredGates(ctx, f).includes(gate) && !f.gates[gate]) { const then = STAGE_ROLE[f.stage]; return `PM: present the ${gate} gate to the user (on their yes: specflow gate approve ${f.id} ${gate}); then ${then.action} [${then.role || '-'}]`; }
   const base = STAGE_ROLE[f.stage];
   return `${base.action} [${base.role || '-'}]`;
 }
@@ -151,7 +154,7 @@ export function brief(ctx) {
   if (top && !rest.length && !focus) add(cut(`Suggested next: ${top.id} ${top.title} (${top.reasons.slice(0, 2).join('; ')})`, 120), 5);
   warnings(ctx).slice(0, 3).forEach((x, i) => add(cut(`! ${x}`, 120), 8 - i));
   // The trust rule outranks everything optional: it must survive the budget cut.
-  add('State is in the specflow CLI, not memory. Use the `specflow` skill to proceed.', 8.5);
+  add('You are the specflow PM. State is in the specflow CLI, not memory. Load the `specflow:flow` skill before acting on any request.', 8.5);
   const total = () => L.reduce((n, x) => n + x.t.length + 1, 0);
   while (total() > BRIEF_BUDGET && L.length > 3) {
     let lo = 0;

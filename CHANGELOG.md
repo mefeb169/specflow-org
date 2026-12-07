@@ -2,6 +2,23 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow the plugin version in `plugins/specflow/.claude-plugin/plugin.json`.
 
+## [0.14.0] - 2026-12-07
+A Sonnet main session can run as the PM. Measured on 42 Sonnet main sessions in Wali_app and HJI since 2026-11-16 (27 read in full), compared with 36 Opus sessions (docs/usage-findings.md section 8): the Sonnet PM read files itself twice as often per turn (13.6 vs 7.9 per 100 turns) and edited code twice as often (3.6 vs 1.7). It approved gates without asking twice as often, used AskUserQuestion half as often, and spawned 15 role agents with no model. Most of that traced to the framework, not to the model: wording only Opus filled in, CLI output that pointed the wrong way, and gaps that left no legal route.
+### Added
+- UserPromptSubmit hook `scripts/hooks/user-prompt.mjs`: one short PM reminder on every user message in a specflow workspace (load `specflow:flow`, no request is exempt, where each kind of request goes). Owners had written per-workspace hooks for this in both workspaces. `session.prompt_reminder: false` turns it off.
+- `evidence add --result waived --note "owner: ..."` for review, ux-review, release and post-release: the owner's "skip the walkthrough" or "I checked it on staging" is now recorded as such, instead of as a pass. It satisfies the stage criteria; test runs cannot be waived.
+- Marketing renders visual sets (brochures, post images, one-pagers): one HTML per variation, rendered to PNG with a renderer the workspace already has, two passes at most. The agent gets a shell for rendering and `brief done` only.
+### Changed
+- The flow skill starts with a routing table for every kind of request (feature, continue, research, content, code question, browser walkthrough, ops or urgent fix, discussion only, trivial text, specflow itself). Its description triggers on all of them. It also adds explicit rules: copy the packet's agent, model and prompt; never use `general-purpose` for role work; approve only the gate the user named; when auto mode denies the approval prompt, ask the user; a failing `verify run` goes to the verifier; no ticking tasks.md or git surgery; the owner's word is `waived` evidence; what to do with a finished brief. The skill grows from 6.9 KB to 10.4 KB.
+- `dispatch --json` `model` is always a value the Agent tool takes: a full id such as `claude-sonnet-5-5` becomes `sonnet`, and `inherit` becomes `null` (omit the field). A Sonnet PM given the full id had dropped the model entirely.
+- The `next:` line (status, brief, handoff, dashboard) names a gate only when that gate is required and not yet approved. Before, it always said "get spec gate approved" at `specified` and "get implement gate approved" at `planned`, even on the lite lane or after approval, and the PM learned to ignore it.
+- `gate approve` before the gate's stage says which work comes first and which role owns it, and that the gate is not due yet. Before, the PM ran `stage set` to make the gate fit.
+- Marketing is on by default (off made every marketing brief a PM fallback in the main session).
+- `brief add --sources` takes workspace files as well as URLs.
+- The session brief and the CLAUDE.md block name the real skill (`specflow:flow`; there is no skill called `specflow`) and say every request goes through it.
+- Windows: the workspace root always uses an upper-case drive letter. `verify run` from a `d:\...` cwd failed with "Vitest failed to find the runner", and the PM spent many turns debugging it as flakiness.
+- Tests `tests/sonnet-pm.test.mjs`.
+
 ## [0.13.0] - 2026-11-29
 Roles for general work. Before this, no specflow role could use the web: asking the product role to research a competitor came back with "subagents have no web access", and the PM session did the research itself (search, fetch, curl, grep), using up its context. Research and go-to-market content now have a role, a method and a record.
 ### Added

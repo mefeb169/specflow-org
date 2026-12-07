@@ -22,6 +22,9 @@ export const isLegacy = (root) => stateDirName(root) === LEGACY_STATE_DIR;
 
 export function findRoot(start) {
   let d = path.resolve(start || process.cwd());
+  // Windows: Git Bash and some IDEs give a lower-case drive (d:\...). Vite and Vitest then load modules twice and fail
+  // ("Vitest failed to find the runner"), so every path specflow derives from the root uses the upper-case drive.
+  if (process.platform === 'win32') d = d.replace(/^([a-z]):/, (_, c) => `${c.toUpperCase()}:`);
   for (;;) {
     if (fs.existsSync(path.join(d, STATE_DIR, 'config.json')) || fs.existsSync(path.join(d, LEGACY_STATE_DIR, 'config.json'))) return d;
     const p = path.dirname(d);

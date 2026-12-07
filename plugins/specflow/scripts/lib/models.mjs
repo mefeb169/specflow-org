@@ -62,13 +62,25 @@ const tierIdx = (m) => TIERS.indexOf(m);
  * auto: the role's tier for the item's complexity, capped at the configured model.
  * fixed, or a configured model outside the tier list (inherit, fable, claude-*): the configured model.
  */
+/**
+ * The value the PM passes as the Agent tool's `model`: a tier alias (haiku, sonnet, opus) or another alias the tool
+ * takes. A full model id (claude-sonnet-5-5) becomes its family alias; `inherit` and empty become null (omit the field).
+ * Measured: a Sonnet PM given "claude-sonnet-5-5" spawned roles with no model at all (2026-12 transcripts).
+ */
+export function agentModel(m) {
+  const s = String(m || '').trim().toLowerCase();
+  if (!s || s === 'inherit') return null;
+  const fam = s.match(/^claude-(?:\d+(?:[.-]\d+)*-)?([a-z]+)/);
+  return fam ? fam[1] : s;
+}
+
 export function pickModel(ctx, f, role, taskModel = null) {
   const team = teamCfg(ctx);
-  const ceiling = team.roles[role].model;
+  const ceiling = agentModel(team.roles[role].model);
   const c = f ? complexity(ctx, f) : { level: 'medium', reasons: ['no work item'], override: false };
   const base = { ceiling, policy: team.model_policy, complexity: c.level, reasons: c.reasons };
   if (team.model_policy === 'fixed') return { ...base, model: ceiling, why: 'model_policy fixed' };
-  if (tierIdx(ceiling) < 0 || !ROLE_TIERS[role]) return { ...base, model: ceiling, why: `configured model ${ceiling} is not a tier` };
+  if (tierIdx(ceiling) < 0 || !ROLE_TIERS[role]) return { ...base, model: ceiling, why: ceiling ? `configured model ${ceiling} is not a tier` : `configured model ${team.roles[role].model}: omit the Agent model` };
   const tagged = tierIdx(taskModel) >= 0;
   const want = tagged ? taskModel : ROLE_TIERS[role][c.level];
   const model = TIERS[Math.min(tierIdx(want), tierIdx(ceiling))];
