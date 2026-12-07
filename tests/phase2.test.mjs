@@ -345,7 +345,7 @@ test('P2-13. setup questions: order, shape and defaults derived from the workspa
   assert.equal(d['models.building'], 'sonnet');
   assert.equal(d['team.leads'], 'no');
   assert.equal(d['team.communication'], 'short');
-  assert.equal(d['roles.marketing'], 'no');
+  assert.equal(d['roles.marketing'], 'yes'); // on by default since 0.14.0
   assert.equal(d['briefs.research_dir'], 'research');
   assert.equal(d['tools.graphify'], 'no');
   assert.equal(d.milestone, null);
@@ -437,7 +437,7 @@ test('P2-18. skills: setup skill, PM-loop flow under 7 KB, subagent sections, li
   assert.match(setupSkill, /setup apply --answers/);
   assert.match(setupSkill, /AskUserQuestion/);
   const flow = read('skills', 'flow', 'SKILL.md');
-  assert.ok(Buffer.byteLength(flow) < 7000, `flow is ${Buffer.byteLength(flow)} bytes`);
+  assert.ok(Buffer.byteLength(flow) < 11000, `flow is ${Buffer.byteLength(flow)} bytes`); // 0.14.0: + request routing for a Sonnet PM
   for (const needle of ['specflow dispatch <id> --json', 'subagent_type', 'verbatim', 'question list --open --feature', 'decision list', 'gate approve', 'specflow:setup', 'team.communication']) assert.ok(flow.includes(needle), needle);
   for (const s of ['product', 'ux', 'architect', 'build', 'verify', 'discover']) assert.match(read('skills', s, 'SKILL.md'), /## When dispatched as a subagent/, s);
   const lc = read('skills', '_shared', 'lifecycle.md');

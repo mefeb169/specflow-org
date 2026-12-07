@@ -24,12 +24,14 @@ test('BRF-1. brief add validates role, --for, --question, depth and sources; ids
   bad(cli(fx.root, 'brief', 'add', '--role', 'researcher', 'x', '--for', 'F-99'), /unknown work item F-99/);
   bad(cli(fx.root, 'brief', 'add', '--role', 'researcher', 'x', '--question', 'Q-9'), /unknown question Q-9/);
   bad(cli(fx.root, 'brief', 'add', '--role', 'researcher', 'x', '--depth', 'huge'), /--depth must be one of/);
-  bad(cli(fx.root, 'brief', 'add', '--role', 'researcher', 'x', '--sources', 'not-a-url'), /not an http\(s\) URL/);
+  w(path.join(fx.root, 'sales', 'notes.md'), 'notes');
+  ok(cli(fx.root, 'brief', 'add', '--role', 'researcher', 'local source', '--sources', 'sales/notes.md'));
+  bad(cli(fx.root, 'brief', 'add', '--role', 'researcher', 'x', '--sources', 'not-a-url'), /neither an http\(s\) URL nor a file/);
   const b1 = j(fx.root, 'brief', 'add', '--role', 'researcher', 'Features of School Mentor', '--for', 'F-001', '--sources', 'https://schoolmentor.ai');
   const b2 = j(fx.root, 'brief', 'add', '--role', 'marketing', 'Pitch for schools');
-  assert.deepEqual([b1.id, b2.id], ['B-1', 'B-2']);
+  assert.deepEqual([b1.id, b2.id], ['B-2', 'B-3']);
   assert.equal(b1.depth, 'standard');
-  assert.equal(j(fx.root, 'brief', 'list', '--open').length, 2);
+  assert.equal(j(fx.root, 'brief', 'list', '--open').length, 3);
   ok(cli(fx.root, 'validate'));
   // bare `brief` is still the session brief
   assert.match(ok(cli(fx.root, 'brief')).out, /specflow|Focus|F-001|backlog/i);
@@ -55,9 +57,10 @@ test('BRF-2. dispatch B-n returns the researcher packet with output path, closin
   fx.cleanup();
 });
 
-test('BRF-3. marketing is off by default: its brief gets the PM fallback; on, it gets its agent', () => {
+test('BRF-3. marketing is on by default (0.14.0) and gets its agent; off, its brief gets the PM fallback', () => {
   const fx = setup();
   ok(cli(fx.root, 'brief', 'add', '--role', 'marketing', 'Pitch for schools'));
+  ok(cli(fx.root, 'team', 'set', 'marketing', '--enabled', 'false'));
   const off = j(fx.root, 'dispatch', 'B-1');
   assert.equal(off.role, 'pm');
   assert.equal(off.agent, null);
@@ -122,7 +125,7 @@ test('BRF-7. question --to research is accepted; an old config validates and fil
   const t = j(fx.root, 'team', 'show');
   const role = (n) => t.roles.find((r) => r.role === n);
   assert.equal(role('researcher').enabled, true);
-  assert.equal(role('marketing').enabled, false);
+  assert.equal(role('marketing').enabled, true);
   patchCfg(fx.root, (c) => { c.briefs = { researcher: { dir: '../out' } }; });
   bad(cli(fx.root, 'validate'), /briefs\.researcher\.dir must be a relative folder/);
   fx.cleanup();
@@ -143,12 +146,12 @@ test('BRF-8. setup: marketing on and the research folder change the config', () 
   fx.cleanup();
 });
 
-test('BRF-9. agents and skills exist: researcher has web tools, marketing has no shell, skills follow the role contract', () => {
+test('BRF-9. agents and skills exist: researcher has web tools, marketing has a shell for rendering (0.14.0), skills follow the role contract', () => {
   const root = path.resolve(import.meta.dirname || path.dirname(new URL(import.meta.url).pathname), '..', 'plugins', 'specflow');
   const read = (...p) => fs.readFileSync(path.join(root, ...p), 'utf8');
   const tools = (t) => t.match(/^tools: (.*)$/m)[1].split(',').map((s) => s.trim());
   assert.ok(tools(read('agents', 'researcher.md')).includes('WebSearch') && tools(read('agents', 'researcher.md')).includes('WebFetch'));
-  assert.ok(!tools(read('agents', 'marketing.md')).includes('Bash'));
+  assert.ok(tools(read('agents', 'marketing.md')).includes('Bash'));
   for (const n of ['product', 'architect', 'ux', 'builder', 'verifier']) assert.ok(!tools(read('agents', `${n}.md`)).includes('WebSearch'), n);
   for (const s of ['research', 'marketing']) {
     const t = read('skills', s, 'SKILL.md');

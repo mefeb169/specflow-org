@@ -4,6 +4,7 @@ import { GATES, GATE_STAGE, STAGES, stageIdx } from '../lib/lifecycle.mjs';
 import { checkEntry, checkTasks, clearDownstreamGates, requiredGates, sizeCounts, traits } from '../lib/gates.mjs';
 import { branchExists, currentBranch, isDirty, isGitRepo, switchBranch } from '../lib/git.mjs';
 import { refreshHandoff } from '../lib/handoff.mjs';
+import { nextAction } from '../lib/render.mjs';
 import { io, emit, need } from './io.mjs';
 
 export function cmdStage(args, ctx) {
@@ -62,7 +63,12 @@ export function cmdGate(args, ctx) {
   }
   if (sub !== 'approve') throw new UserError('usage: gate approve <id> <gate> [--note s] | gate required <id>');
   if (!GATES.includes(gate)) throw new UserError(`gate must be one of ${GATES.join(', ')}`);
-  if (f.stage !== GATE_STAGE[gate]) throw new UserError(`Gate "${gate}" is approved while the feature is at stage "${GATE_STAGE[gate]}"; ${id} is at "${f.stage}".`);
+  if (f.stage !== GATE_STAGE[gate]) {
+    const early = stageIdx(f.stage) < stageIdx(GATE_STAGE[gate]);
+    throw new UserError(`Gate "${gate}" is approved at stage "${GATE_STAGE[gate]}"; ${id} is at "${f.stage}".` + (early
+      ? ` First the work of "${f.stage}": ${nextAction(ctx, f)}. Dispatch that role; \`stage set\` moves on only when its criteria are met. Tell the user the gate is not due yet.`
+      : ' That stage is behind it; nothing to approve.'));
+  }
   f.gates[gate] = { approved_at: now(), by: 'human', note: typeof args.flags.note === 'string' ? args.flags.note : '' };
   logHistory(f, 'gate', `${gate} approved`);
   ctx.saveBacklog();

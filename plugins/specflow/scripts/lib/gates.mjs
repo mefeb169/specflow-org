@@ -1,12 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { AUTONOMY_GATES, DEP_MIN_STAGE, GATES, GATE_BEFORE, GATE_STAGE, STAGES, UX_SECTIONS, stageIdx } from './lifecycle.mjs';
+import { AUTONOMY_GATES, DEP_MIN_STAGE, GATES, GATE_BEFORE, GATE_STAGE, STAGES, UX_SECTIONS, WAIVABLE, stageIdx } from './lifecycle.mjs';
 import { isContainer, isUi, liteGates, repoDir, slicingCfg, specDirAbs, uxConfig } from './state.mjs';
 import { headSha, isGitRepo } from './git.mjs';
 import { releaseCfg } from './team.mjs';
 import { latestEvidence, readEvidence } from './verify.mjs';
 import { evidenceOnOtherBranch } from './branchcheck.mjs';
 
+// The owner may waive a human check; the record says so (result "waived"), it never pretends to be a pass.
+const okOrWaived = (e) => e.result === 'pass' || (e.result === 'waived' && WAIVABLE.includes(e.kind));
 const readIf = (file) => (file && fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null);
 
 /** Parse tasks.md checkbox lines. */
@@ -187,15 +189,15 @@ export function checkEntry(ctx, f, target) {
         else if ((last.sha || 'none') !== head) fail.push(`verification for "${name}" is stale: evidence at ${String(last.sha).slice(0, 8)}, HEAD is ${head.slice(0, 8)}`);
         else if (evidenceOnOtherBranch(last, f.branches?.[name])) fail.push(`verification for "${name}" was recorded on branch ${last.branch}, the item's branch is ${f.branches[name]}`);
       }
-      need(ev.some((e) => e.kind === 'review' && e.result === 'pass'), 'no passing review evidence (specflow evidence add --kind review --result pass)');
+      need(ev.some((e) => e.kind === 'review' && okOrWaived(e)), 'no passing review evidence (specflow evidence add --kind review --result pass)');
       if (isUi(ctx, f) && uxConfig(ctx).require_ux_review) {
-        need(ev.some((e) => e.kind === 'ux-review' && e.result === 'pass'), 'no passing ux-review evidence (UI feature; specflow evidence add --kind ux-review --result pass)');
+        need(ev.some((e) => e.kind === 'ux-review' && okOrWaived(e)), 'no passing ux-review evidence (UI feature; dispatch the verifier for it, or on the owner word: evidence add --kind ux-review --result waived --note "...")');
       }
       break;
     }
     case 'released': {
       const ev = readEvidence(ctx, f);
-      need(ev.some((e) => e.kind === 'release' && e.result === 'pass'), 'no release evidence (specflow evidence add --kind release --result pass)');
+      need(ev.some((e) => e.kind === 'release' && okOrWaived(e)), 'no release evidence (specflow evidence add --kind release --result pass, or waived --note "owner: <their words>")');
       // With AI releasing, every configured step must have passed (progress is recorded by `release run`).
       const rc = releaseCfg(ctx);
       if (rc.by_ai) for (const s of rc.steps) need(f.release_progress?.[s.name]?.result === 'pass', `release step "${s.name}" has not passed (specflow release run ${f.id})`);
@@ -203,7 +205,7 @@ export function checkEntry(ctx, f, target) {
     }
     case 'done': {
       const ev = readEvidence(ctx, f);
-      need(ev.some((e) => e.kind === 'post-release' && e.result === 'pass'), 'no post-release evidence (add it, or pass --reason to waive)');
+      need(ev.some((e) => e.kind === 'post-release' && okOrWaived(e)), 'no post-release evidence (add it, or --result waived --note, or pass --reason to waive)');
       break;
     }
     default:

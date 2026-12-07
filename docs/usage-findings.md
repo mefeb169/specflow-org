@@ -165,3 +165,26 @@ What fills builder context (share of characters returned by tools):
 (Tokens saved versus the actual PM context tokens.) Clearing after every dispatch return is no better than the plain budget, as predicted: a restart costs more than a builder batch adds to the PM context.
 
 **Decision:** the best boundary option (soft 80k) beats the hard budget by 1.3 points, under the 3-point rule, so `session.clear_at` defaults to `budget` (0.9.0 behaviour) and boundary clearing is opt-in (`clear_at: boundary`, `soft_budget` 80000). The bigger lever is the builder side (task cards, section 3).
+
+## 8. Sonnet as PM (0.14.0)
+Measured 2026-12-07 on every main session since 2026-11-16 in the three workspaces, grouped by the session's main model (`docs/usage-analysis/pmbehave.mjs 2026-11-16`). Per 100 PM turns:
+
+| | Opus (36 sessions, 2,078 turns) | Sonnet (42 sessions, 1,283 turns) |
+|---|---|---|
+| Read/Grep/Glob of non-handoff files | 7.9 | 13.6 |
+| Edit/Write of code | 1.7 | 3.6 |
+| AskUserQuestion | 4.2 | 1.9 |
+| `gate approve` with no user message or question since the last one | 0.6 | 1.1 |
+| role agent spawned without `model` | 0 | 1.2 (15, all where config named `claude-sonnet-5-5`) |
+| `specflow dispatch` (for comparison) | 7.1 | 7.0 |
+
+Inside the loop Sonnet dispatched as often as Opus. The gap is in routing requests into the loop and in what happens when the CLI says no.
+
+27 Sonnet sessions were then read in full (`docs/usage-analysis/timeline.mjs <workspace> <session-prefix>`). Recurring causes, most frequent first:
+1. **The PM skill was not loaded, or the request was judged "exempt from specflow".** That happened for research, brochures, social images, ops and server problems, and questions about code. Sonnet did that work in the main session and passed the 100k budget in 6 of 8 document sessions. The flow description triggered only on feature words, and the brief and CLAUDE.md told it to use a skill called `specflow`, which does not exist. Owners had written their own per-message hooks in both workspaces.
+2. **No legal route, so the PM improvised.** Marketing was off by default (its brief fell back to the PM) and could not render images. No route existed for a browser walkthrough. `evidence add` took only pass or fail, so "skip the walkthrough" became a recorded pass.
+3. **CLI output that pointed the wrong way.** The `next:` line was static per stage, so it asked for gates the lite lane does not require and for gates already approved. An early `gate approve` named the stage but not the work, and the PM answered with `stage set`. The packet's model was a full id the Agent tool does not take.
+4. **An environment bug read as flakiness.** `verify run` from a lower-case drive cwd failed inside Vitest. The PM debugged it in 5 sessions; a verifier found the cause once.
+5. Not fixed in 0.14.0: `deliver` has one base branch, where HJI's practice is a chain (feature, usama, staging, main), so the PM opened PRs by hand. `release plan` reuses steps from other features. `release verify` ran prose checks as shell. `dispatch` does not see a builder still in flight after `/clear`.
+
+Re-measure after a week on 0.14.0 with the same script and a later date.

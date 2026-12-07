@@ -20,6 +20,8 @@ export const DEP_TYPES = ['requires', 'technical', 'after', 'related'];
 export const DEP_MIN_STAGE = { requires: 'accepted', technical: 'designed' };
 
 export const EVIDENCE_KINDS = ['test', 'build', 'lint', 'review', 'security', 'manual', 'analyze', 'release', 'post-release', 'ux-review', 'delivery', 'merge'];
+// Evidence the owner may waive (`--result waived --note`): checks a human does or vouches for. Test runs at HEAD cannot be waived.
+export const WAIVABLE = ['review', 'ux-review', 'release', 'post-release'];
 
 // UI / UX support
 export const UI_STACK = ['react', 'next', 'vue', 'nuxt', '@angular/core', 'svelte', 'react-native', 'expo', 'dart/flutter', 'swift'];
@@ -43,12 +45,12 @@ export const RISKS = ['low', 'med', 'high'];
 export const STAGE_ROLE = {
   proposed: { role: 'specflow:product', action: 'define the feature (value, repos, acceptance criteria)' },
   defined: { role: 'specflow:product', action: 'run speckit-specify (+ speckit-clarify) to write spec.md' },
-  specified: { role: 'specflow:architect', action: 'get spec gate approved, then run speckit-plan and add Repository Impact' },
-  designed: { role: 'specflow:architect', action: 'get design gate approved (if required), then run speckit-tasks + tag tasks [repo:x]' },
-  planned: { role: 'specflow:build', action: 'get implement gate approved, create branches, start implementation' },
+  specified: { role: 'specflow:architect', action: 'run speckit-plan and add Repository Impact' },
+  designed: { role: 'specflow:architect', action: 'run speckit-tasks + tag tasks [repo:x]' },
+  planned: { role: 'specflow:build', action: 'create branches (specflow branches create), start implementation' },
   implementing: { role: 'specflow:build', action: 'implement tagged tasks per repo and run verify' },
   verifying: { role: 'specflow:verify', action: 'independent review + passing verification at HEAD for every repo' },
-  accepted: { role: 'specflow:product', action: 'get acceptance gate approved, then release' },
+  accepted: { role: 'specflow:flow', action: 'deliver, then release plan' },
   released: { role: 'specflow:flow', action: 'record post-release verification (or waive with a reason)' },
   done: { role: null, action: 'none (feature complete)' },
 };

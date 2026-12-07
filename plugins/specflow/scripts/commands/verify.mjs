@@ -1,5 +1,5 @@
 import { UserError, getFeature, getRepo, logHistory, repoDir } from '../lib/state.mjs';
-import { EVIDENCE_KINDS } from '../lib/lifecycle.mjs';
+import { EVIDENCE_KINDS, WAIVABLE } from '../lib/lifecycle.mjs';
 import { currentBranch, headSha } from '../lib/git.mjs';
 import { assertBranch } from '../lib/branchcheck.mjs';
 import { appendEvidence, runVerify, tail } from '../lib/verify.mjs';
@@ -21,12 +21,15 @@ export function cmdVerify(args, ctx) {
 
 export function cmdEvidence(args, ctx) {
   const [sub, id] = args._;
-  if (sub !== 'add') throw new UserError('usage: evidence add <id> --kind k [--repo r] --result pass|fail --note s');
+  if (sub !== 'add') throw new UserError('usage: evidence add <id> --kind k [--repo r] --result pass|fail|waived --note s');
   const f = getFeature(ctx, id);
   const kind = need(args.flags.kind, `--kind required (${EVIDENCE_KINDS.join('|')})`);
   if (!EVIDENCE_KINDS.includes(kind)) throw new UserError(`kind must be one of ${EVIDENCE_KINDS.join(', ')}`);
   const result = args.flags.result;
-  if (!['pass', 'fail'].includes(result)) throw new UserError('--result must be pass or fail');
+  if (!['pass', 'fail', 'waived'].includes(result)) throw new UserError('--result must be pass, fail or waived (usage: evidence add <id> --kind k [--repo r] --result pass|fail|waived --note s)');
+  // waived: the owner skipped a check on purpose ("skip the walkthrough", "I checked it on staging"). Honest record, never "pass".
+  if (result === 'waived' && !WAIVABLE.includes(kind)) throw new UserError(`--result waived is for ${WAIVABLE.join(', ')} evidence; test and manual verification at HEAD cannot be waived`);
+  if (result === 'waived' && !(typeof args.flags.note === 'string' && args.flags.note.trim())) throw new UserError('--result waived needs --note "owner: <who waived it and why, in their words>"');
   let sha = '';
   let branch = '';
   if (args.flags.repo) {

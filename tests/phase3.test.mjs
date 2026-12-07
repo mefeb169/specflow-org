@@ -579,7 +579,7 @@ const PLUGIN = ['plugins', 'specflow'];
 
 test('P3-20. skills, docs and workspace block describe delivery and release', () => {
   const flow = readRepo(...PLUGIN, 'skills', 'flow', 'SKILL.md');
-  assert.ok(Buffer.byteLength(flow) < 7000, `flow is ${Buffer.byteLength(flow)} bytes`);
+  assert.ok(Buffer.byteLength(flow) < 11000, `flow is ${Buffer.byteLength(flow)} bytes`); // 0.14.0: + request routing for a Sonnet PM
   for (const re of [/deliver <id> --dry-run/, /deliver status/, /release plan/, /release run/, /release verify/, /never during a rework round/]) assert.match(flow, re);
   assert.match(readRepo(...PLUGIN, 'skills', 'verify', 'SKILL.md'), /testing\.unit_required[\s\S]*blocking finding/);
   assert.match(readRepo(...PLUGIN, 'skills', 'setup', 'SKILL.md'), /release\.steps/);

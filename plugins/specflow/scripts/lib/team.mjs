@@ -32,7 +32,7 @@ export function teamCfg(ctx) {
   const roles = {};
   for (const r of TEAM_ROLES) {
     const given = t.roles?.[r] || {};
-    const enabled = given.enabled !== undefined ? given.enabled : r === 'ux' ? anyUiRepo(ctx) : r === 'lead' ? (t.leads || []).length > 0 : r === 'release' ? !!ctx.config.release?.by_ai : r === 'marketing' ? false : true;
+    const enabled = given.enabled !== undefined ? given.enabled : r === 'ux' ? anyUiRepo(ctx) : r === 'lead' ? (t.leads || []).length > 0 : r === 'release' ? !!ctx.config.release?.by_ai : true;
     roles[r] = { enabled: !!enabled, model: given.model || DEFAULT_MODEL[r] };
   }
   return { roles, leads: (t.leads || []).map((l) => ({ name: l.name, repos: [...l.repos] })), locked: [...(t.locked || [])], communication: t.communication || 'short', workflow: t.workflow || 'feature', model_policy: t.model_policy || 'auto', builder_batch: t.builder_batch ?? BUILDER_BATCH_DEFAULT, task_models: t.task_models ?? true };

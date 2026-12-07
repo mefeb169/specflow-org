@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { UserError, now, posix } from './state.mjs';
 import { BRIEF_ROLES, ROLE_AGENT, briefsCfg, teamCfg } from './team.mjs';
-import { ROLE_TIERS, TIERS } from './models.mjs';
+import { ROLE_TIERS, TIERS, agentModel } from './models.mjs';
 import { handoffRel } from './state.mjs';
 
 export const BRIEF_DEPTHS = ['quick', 'standard', 'deep'];
@@ -34,7 +34,7 @@ export function addBrief(ctx, { role, text, depth, forIds, question, sources }) 
   if (!BRIEF_DEPTHS.includes(depth)) throw new UserError(`--depth must be one of ${BRIEF_DEPTHS.join(', ')}`);
   for (const id of forIds) if (!ctx.backlog.features.some((f) => f.id === id)) throw new UserError(`--for: unknown work item ${id}`);
   if (question && !ctx.backlog.questions.some((q) => q.id === question)) throw new UserError(`--question: unknown question ${question}`);
-  for (const s of sources) if (!/^https?:\/\/\S+$/.test(s)) throw new UserError(`--sources: "${s}" is not an http(s) URL`);
+  for (const s of sources) if (!/^https?:\/\/\S+$/.test(s) && !fs.existsSync(path.resolve(ctx.root, s))) throw new UserError(`--sources: "${s}" is neither an http(s) URL nor a file in the workspace`);
   const list = briefList(ctx);
   const n = list.reduce((m, x) => Math.max(m, parseInt(String(x.id).split('-')[1], 10) || 0), 0) + 1;
   const b = { id: `B-${n}`, role, text, depth, for: forIds, question: question || null, sources, status: 'open', report: null, summary: null, created_at: now(), updated_at: now() };
@@ -71,7 +71,7 @@ export function researchLine(ctx, f) {
 
 function pickBriefModel(ctx, b) {
   const team = teamCfg(ctx);
-  const ceiling = team.roles[b.role].model;
+  const ceiling = agentModel(team.roles[b.role].model);
   const want = ROLE_TIERS[b.role][DEPTH_LEVEL[b.depth]];
   const base = { ceiling, policy: team.model_policy, complexity: DEPTH_LEVEL[b.depth] };
   if (team.model_policy === 'fixed') return { ...base, model: ceiling, why: 'model_policy fixed' };
